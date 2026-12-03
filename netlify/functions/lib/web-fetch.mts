@@ -90,7 +90,7 @@ function requestOnce(url: URL, signal: AbortSignal): Promise<RawResponse> {
       lookup: safeLookup,
       signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; ClientPilotBot/1.0; +https://clientpilot.dev)',
+        'User-Agent': 'Mozilla/5.0 (compatible; ClientPilotBot/1.0; +https://clientpilot.dizid.com)',
         'Accept': 'text/html,application/xhtml+xml'
       }
     }, res => {
