@@ -6,7 +6,7 @@ AI-powered freelance client acquisition platform. Generate personalized outreach
 
 | Resource | URL |
 |----------|-----|
-| **Production** | https://clientpilot-app.netlify.app |
+| **Production** | https://clientpilot.dizid.com |
 | **Netlify** | https://app.netlify.com/projects/clientpilot-app |
 | **GitHub** | https://github.com/dizid/clientpilot |
 | **Neon DB** | https://console.neon.tech/app/projects/flat-meadow-93593842 |

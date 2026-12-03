@@ -26,7 +26,7 @@ onMounted(() => {
         <section class="bg-surface border border-border rounded-2xl p-6">
           <h2 class="text-lg font-semibold text-text mb-2">Overview</h2>
           <p>
-            ClientPilot (clientpilot.dev, "we", "us") is operated by Dizid Web Development. It turns your
+            ClientPilot (clientpilot.dizid.com, "we", "us") is operated by Dizid Web Development. It turns your
             freelancer profile into outreach content (LinkedIn posts, outreach emails, articles, platform
             profiles and pitches) with AI. This policy explains what we collect, why, and how it's handled.
           </p>

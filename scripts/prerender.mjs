@@ -21,7 +21,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const distDir = join(root, 'dist')
 const { render, BLOG_POSTS, LANDING_FAQS } = await import(pathToFileURL(join(root, 'dist-ssr', 'entry-server.js')).href)
 
-const SITE_URL = 'https://clientpilot.dev'
+const SITE_URL = 'https://clientpilot.dizid.com'
 const APP_DIV = '<div id="app"></div>'
 const CANONICAL_TAG = /<link\s+rel="canonical"[^>]*>\s*/i
 

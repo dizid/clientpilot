@@ -72,7 +72,7 @@ export default async (req: Request) => {
     const mode = plan === 'pro' ? 'subscription' : 'payment'
 
     // Never trust req.headers.get('origin') — attacker can redirect Stripe to malicious URL
-    const origin = process.env.SITE_URL || 'https://clientpilot-app.netlify.app'
+    const origin = process.env.SITE_URL || 'https://clientpilot.dizid.com'
 
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
