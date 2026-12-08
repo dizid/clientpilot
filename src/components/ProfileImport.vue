@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useProfileStore } from '@/stores/profile'
 import { importProfile, type ImportedProfile } from '@/lib/api'
 import { track } from '@/lib/analytics'
@@ -15,8 +15,11 @@ import { track } from '@/lib/analytics'
  */
 
 // initialUrl: set when the user pasted a URL on the landing page — import starts right away
-const props = defineProps<{ saving: boolean; initialUrl?: string }>()
-const emit = defineEmits<{ save: []; manual: [] }>()
+// showReview: the address says ?step=review. The review has its own history step (T-0636 round 8):
+// `reviewed` asks the parent to add it, `startOver` to go back to the input; the phone's Back
+// button from the review shows the input again and Forward the same review.
+const props = defineProps<{ saving: boolean; initialUrl?: string; showReview?: boolean }>()
+const emit = defineEmits<{ save: []; manual: []; reviewed: []; startOver: [] }>()
 
 const profileStore = useProfileStore()
 
@@ -119,6 +122,7 @@ async function runImport() {
     warnings.value = data.warnings
     sources.value = data.sources
     stage.value = 'review'
+    emit('reviewed')
     track('profile_import_success', { sources: data.sources.length, projects: data.profile.projects.length })
   } catch (e: unknown) {
     const apiError = (e as { response?: { data?: { error?: string } } }).response?.data?.error
@@ -168,7 +172,14 @@ function removeProject(i: number) {
 function startOver() {
   stage.value = 'input'
   warnings.value = []
+  emit('startOver')
 }
+
+// Phone Back from the review: show the input (URL kept); Forward: the same review again
+watch(() => props.showReview, (show) => {
+  if (!show && stage.value === 'review') stage.value = 'input'
+  else if (show && stage.value === 'input' && sources.value.length) stage.value = 'review'
+})
 
 function chipClass(selected: boolean): string {
   return selected
@@ -186,7 +197,7 @@ function chipClass(selected: boolean): string {
       <div class="w-12 h-12 mx-auto mb-3 rounded-xl bg-brand/15 flex items-center justify-center">
         <i class="fa-solid fa-wand-magic-sparkles text-brand-light text-xl"></i>
       </div>
-      <h1 class="text-xl font-bold">Skip the forms</h1>
+      <h1 tabindex="-1" class="text-xl font-bold outline-none">Skip the forms</h1>
       <p class="text-sm text-text-2 mt-1">Paste your portfolio link — we'll pull your projects, skills and bio from it. You just check it.</p>
     </div>
 
@@ -284,7 +295,7 @@ function chipClass(selected: boolean): string {
   <div v-else class="space-y-4">
     <div class="bg-success/10 border border-success/30 rounded-xl px-4 py-3 text-sm">
       <!-- The review screen's h1 (same look as before) (T-0636) -->
-      <h1 class="font-semibold text-success">
+      <h1 tabindex="-1" class="font-semibold text-success outline-none">
         <i class="fa-solid fa-circle-check mr-1.5"></i>Here's what we found — look right?
       </h1>
       <p class="text-xs text-text-3 mt-1 break-words">Read from: {{ sources.join(' · ') }}</p>
