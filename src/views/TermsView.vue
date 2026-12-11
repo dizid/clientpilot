@@ -24,7 +24,7 @@ onMounted(() => {
         <section class="bg-surface border border-border rounded-2xl p-6">
           <h2 class="text-lg font-semibold text-text mb-2">1. Acceptance of these terms</h2>
           <p>
-            ClientPilot (clientpilot.dev) is operated by Dizid Web Development ("we", "us"). By signing in or
+            ClientPilot (clientpilot.dizid.com) is operated by Dizid Web Development ("we", "us"). By signing in or
             using ClientPilot, you agree to these terms. If you don't agree, don't use the service.
           </p>
         </section>

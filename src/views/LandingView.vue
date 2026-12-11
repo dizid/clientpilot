@@ -229,6 +229,20 @@ function toggleFaq(index: number) {
       </div>
     </section>
 
+    <!-- ─── What is ClientPilot (a plain answer people and AI search engines can quote) ─── -->
+    <section class="py-12 px-4 sm:px-6 border-b border-border">
+      <div class="max-w-3xl mx-auto text-center">
+        <h2 class="text-2xl font-bold mb-4">What is ClientPilot?</h2>
+        <p class="text-text-2 leading-relaxed">
+          ClientPilot is a web app for freelance developers who want more clients. You give it your
+          portfolio link, GitHub profile or CV, and it writes your outreach: LinkedIn posts, cold emails
+          and DMs, a Dev.to article, freelance platform profiles, portfolio page copy and elevator pitches,
+          aimed at the kind of client you choose. Start free at clientpilot.dizid.com; Pro is $9 a month
+          and Lifetime is a one-time $69.
+        </p>
+      </div>
+    </section>
+
     <!-- ─── How It Works ─────────────────────────────────────── -->
     <section class="py-20 px-4 sm:px-6 border-b border-border">
       <div class="max-w-4xl mx-auto text-center mb-16">

@@ -6,15 +6,15 @@ AI-powered freelance client acquisition platform — generates personalized outr
 
 - **Netlify site ID:** `bb78ccb7-9663-4b41-bcd8-b3c2d6a23029`
 - **Netlify site name:** `clientpilot-app`
-- **Production URL:** https://clientpilot.dev (the old https://clientpilot-app.netlify.app 301-redirects there via netlify.toml)
+- **Production URL:** https://clientpilot.dizid.com (canonical since T-0686, Dec 2026; the old paid domain https://clientpilot.dev, its www and http variants, and https://clientpilot-app.netlify.app 301-redirect there via netlify.toml host rules; those rules don't catch /.netlify/functions/*)
 - **GitHub repo:** `dizid/clientpilot`
 - **Neon project ID:** `flat-meadow-93593842`
 - **Neon database:** `neondb`
 - **Firebase project:** `clientpilot-dizid`
-- **Production domain:** https://clientpilot.dev
+- **Production domain:** https://clientpilot.dizid.com (clientpilot.dev stays registered until it lapses; keep it in allow-lists until then)
 - **Stripe price IDs (LIVE):** Pro monthly `price_1TJr2B8gBja0qkMx2ZfnugJ4`, Lifetime `price_1TJr2H8gBja0qkMxM6sic98C`
 - **Stripe product IDs (LIVE):** Pro `prod_UIRvS6cB4lWbzM`, Lifetime `prod_UIRwCCNZUq3vx6`
-- **Stripe webhook (LIVE):** `we_1TJr2K8gBja0qkMxLfDqp29A` → `https://clientpilot.dev/.netlify/functions/stripe-webhook`
+- **Stripe webhook (LIVE):** `we_1TJr2K8gBja0qkMxLfDqp29A` → `https://clientpilot.dev/.netlify/functions/stripe-webhook` (still on the old host; the function also accepts a second signing secret `STRIPE_WEBHOOK_SECRET_DIZID` for a webhook on the new host)
 
 ## Prerendered landing page (since 2026-11-10, T-0179)
 `npm run build` also builds `src/entry-server.ts` with `vite build --ssr` (into `dist-ssr/`, gitignored) and runs `scripts/prerender.mjs`: it saves the untouched SPA shell as `dist/app-shell.html` (homepage canonical removed) and writes the rendered landing page into `dist/index.html` with `data-ssg-route="/"`. `netlify.toml`'s SPA fallback serves `app-shell.html` only for the app routes it lists (/login, /onboarding, /workspace, /generate, /settings, /upgrade/*, /dashboard = Stripe's success_url, /content/*), so those never show the landing HTML. **A new app route needs its own line in netlify.toml**, or it gets a 404. Every other unknown path gets `dist/404.html` (the shell + noindex) with a real 404 status; the router then shows the homepage or "Post not found" as before. `/pricing` 301s to `/#pricing` (T-0636, Nov 21). `src/main.ts` hydrates (createSSRApp) only when `data-ssg-route` matches the path. The prerender fails the build if the landing page renders without an `<h1>`.
@@ -24,9 +24,9 @@ AI-powered freelance client acquisition platform — generates personalized outr
 
 ## Blog (since 2026-11-11, T-0352)
 Posts live in code, no database: one file per post in `src/content/posts/<slug>.ts` (shape in `types.ts`; registry `index.ts` picks up every file). `/blog` and `/blog/<slug>` are prerendered to `dist/blog.html` and `dist/blog/<slug>.html` (no trailing-slash redirect on Netlify) with their own title, description, canonical and BlogPosting JSON-LD. `/blog` also has Blog JSON-LD listing every post; posts have `og:type` article + `article:published_time`/`modified_time`. Modified date = the later of `date` and `checked` (posts were checked Nov 11 but dated Nov 12-14; a modified date before the published date is invalid) (T-0636, Nov 24).
-- To add a post: add the file, add its URL to `public/sitemap.xml` and a line to `public/llms.txt` as a Markdown link (`- [Title](https://clientpilot.dev/blog/<slug>): what it covers`; Lighthouse's llms-txt check fails on bare URLs), build. The prerender stops the build if the post uses a tag outside the allowed list, has style/class attributes, a description outside 120-170 characters, no https sources, or is missing from the sitemap.
+- To add a post: add the file, add its URL to `public/sitemap.xml` and a line to `public/llms.txt` as a Markdown link (`- [Title](https://clientpilot.dizid.com/blog/<slug>): what it covers`; Lighthouse's llms-txt check fails on bare URLs), build. The prerender stops the build if the post uses a tag outside the allowed list, has style/class attributes, a description outside 120-170 characters, no https sources, or is missing from the sitemap.
 - Every fee, number or rule in a post links to the page it came from (`sources`) and the post shows its `checked` date. No invented stats.
-- IndexNow key file: `public/3a21ab3ea1ff0c44abe9a7620a6dd10f.txt`. After a post goes live: POST `https://api.indexnow.org/indexnow` with host `clientpilot.dev`, that key and the new URLs.
+- IndexNow key file: `public/3a21ab3ea1ff0c44abe9a7620a6dd10f.txt`. After a post goes live: POST `https://api.indexnow.org/indexnow` with host `clientpilot.dizid.com`, that key and the new URLs.
 - Footer link "Blog" on the landing page; posts end with a small "See how it works" box linking `/`.
 - "Related guides" box under each post (T-0636, Nov 21): a post's `related` field lists up to 3 hand-picked slugs (`relatedPostsFor()` in `src/content/posts/index.ts`; without it the newest other posts show). The prerender stops the build on an unknown slug, a duplicate, the post itself or more than 3. Give a new post a `related` list and add it to 1-2 older posts' lists, so no guide is left without links from other guides.
 

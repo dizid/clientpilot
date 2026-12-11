@@ -89,7 +89,7 @@ export default async (req: Request) => {
       return Response.json({ error: 'Server misconfiguration' }, { status: 500 })
     }
 
-    const origin = process.env.SITE_URL || 'https://clientpilot.dev'
+    const origin = process.env.SITE_URL || 'https://clientpilot.dizid.com'
     const invokeUrl = `${origin}/.netlify/functions/generate-background`
 
     try {
