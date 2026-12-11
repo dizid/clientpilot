@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
@@ -25,6 +25,14 @@ function onNavFocusOut(event: FocusEvent) {
     mobileOpen.value = false
   }
 }
+
+// The phone's Back/Forward button closes the menu. Moving between the setup steps
+// (/onboarding?step=N, T-0636 round 8) keeps this page, so the menu used to stay open over it.
+function closeMenuOnHistory() {
+  mobileOpen.value = false
+}
+onMounted(() => window.addEventListener('popstate', closeMenuOnHistory))
+onUnmounted(() => window.removeEventListener('popstate', closeMenuOnHistory))
 
 async function handleLogout() {
   await auth.logout()

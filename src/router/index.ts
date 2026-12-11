@@ -58,7 +58,7 @@ const router = createRouter({
   }
 })
 
-router.beforeEach(async (to) => {
+router.beforeEach(async (to, from) => {
   if (!to.meta.requiresAuth) return
 
   const auth = useAuthStore()
@@ -90,6 +90,9 @@ router.beforeEach(async (to) => {
     // Paid before setting up a profile (pricing button -> /upgrade): Stripe returns them to
     // /dashboard?checkout=success, but WorkspaceView, which counts the purchase, never runs for them.
     if (to.query.checkout === 'success') track('checkout_success')
+    // Already in the setup: stay on the step they're on (the top bar's links did nothing there
+    // before the steps got their own address, /onboarding?step=N, T-0636 round 8)
+    if (from.name === 'onboarding') return false
     return { name: 'onboarding' }
   }
 })

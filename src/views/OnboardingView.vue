@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useProfileStore } from '@/stores/profile'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
@@ -14,9 +14,14 @@ const profileStore = useProfileStore()
 const auth = useAuthStore()
 const toast = useToastStore()
 const router = useRouter()
+const route = useRoute()
 // 'import' = one-URL AI import (default for new users), 'form' = classic 4-step wizard.
 // null until the profile has loaded, so we don't flash the wrong screen.
 const mode = ref<'import' | 'form' | null>(null)
+// The import screen stays mounted once shown (hidden behind the form), so going Back to it
+// shows the same URL / review instead of starting over (or re-running the AI import).
+const importMounted = ref(false)
+watch(mode, (m) => { if (m === 'import') importMounted.value = true })
 // Portfolio URL entered on the landing page (auto-imports on arrival)
 const pendingImportUrl = ref('')
 const step = ref(1)
@@ -212,8 +217,86 @@ onMounted(async () => {
   // A URL from the landing page always wins: go straight to the import.
   pendingImportUrl.value = takePendingImportUrl()
   const p = profileStore.profile
-  mode.value = pendingImportUrl.value || (!p.headline.trim() && p.projects.length === 0) ? 'import' : 'form'
+  startMode.value = pendingImportUrl.value || (!p.headline.trim() && p.projects.length === 0) ? 'import' : 'form'
+  // A landing-page URL starts on the import screen; a reload on the review has no import
+  // result left to show. Both open /onboarding without a step.
+  if (route.query.step && (pendingImportUrl.value || route.query.step === 'review')) {
+    await router.replace({ query: {} })
+  }
+  showScreen(screenOf(route.query.step))
 })
+
+// ─── Screens in the address (T-0636 round 8, Dec 8 2026) ──────────────────
+// The import screen, its review and the 4 form steps are all this one page, so the phone's
+// Back button used to leave sign-up (back to the sign-in page) from any of them. Each screen
+// now has its own history step: /onboarding?step=1..4 (form), ?step=review (import result),
+// ?step=import (import opened from the Projects step); /onboarding without a step is the
+// screen the user started on (startMode). Back/Forward move one screen; the in-page Back
+// buttons use the real Back when the history step before is that screen, so steps never pile
+// up. Every screen change starts at the top (router scrollBehavior) with focus on its title.
+type Screen = 'import' | 'review' | 1 | 2 | 3 | 4
+const startMode = ref<'import' | 'form'>('import')
+
+/** The screen a ?step value stands for. */
+function screenOf(stepParam: unknown): Screen {
+  if (stepParam === 'review' || stepParam === 'import') return stepParam
+  const n = Number(stepParam)
+  if (typeof stepParam === 'string' && (n === 1 || n === 2 || n === 3 || n === 4)) return n
+  return startMode.value === 'form' ? 1 : 'import'
+}
+
+function showScreen(screen: Screen) {
+  if (typeof screen === 'number') {
+    mode.value = 'form'
+    step.value = screen
+  } else {
+    mode.value = 'import'
+  }
+}
+
+/** The setup screen of the history step before this one (undefined: that step isn't the setup). */
+function screenBefore(): Screen | undefined {
+  const back = (window.history.state as { back?: unknown } | null)?.back
+  if (typeof back !== 'string') return undefined
+  const before = router.resolve(back)
+  return before.name === 'onboarding' ? screenOf(before.query.step) : undefined
+}
+
+/** Go to a screen: 'push' adds a history step; 'back' / 'back-or-push' use the real Back when
+ *  the history step before is that screen, else they replace this step / add one. */
+function goTo(screen: Screen, how: 'push' | 'back' | 'back-or-push') {
+  if (how !== 'push' && screenBefore() === screen) router.back()
+  else if (how === 'back') router.replace({ query: { step: String(screen) } })
+  else router.push({ query: { step: String(screen) } })
+}
+
+/** Keyboard + screen-reader users: the button they pressed is gone, so put focus on the new
+ *  screen's title (without scrolling; the router already scrolled to the top). */
+async function focusScreenTitle() {
+  await nextTick()
+  const title = mode.value === 'form'
+    ? document.querySelector<HTMLElement>(`main [data-step-title="${step.value}"]`)
+    : [...document.querySelectorAll<HTMLElement>('main h1')].find((h) => h.offsetParent !== null)
+  title?.focus({ preventScroll: true })
+}
+
+// Back/Forward, and every goTo() above, land here
+watch(() => route.query.step, () => {
+  if (route.name !== 'onboarding' || mode.value === null) return
+  showScreen(screenOf(route.query.step))
+  focusScreenTitle()
+})
+
+/** The import screen's "Fill in the form manually" / "Edit everything in detail": the form step
+ *  the user was on (step 1 the first time; the Projects step when the import was opened there). */
+function openForm() {
+  goTo(step.value as Screen, 'back-or-push')
+}
+
+/** Try another source (import review): back to the import screen. */
+function backToImport() {
+  goTo('import', 'back')
+}
 
 // ─── Import → save ─────────────────────────────────────────────────────────
 
@@ -229,8 +312,7 @@ function saveFromImport() {
     return
   }
   toast.add('Almost there — a few fields need a bit more detail.', 'info', 4000)
-  step.value = firstInvalid
-  mode.value = 'form'
+  goTo(firstInvalid as Screen, 'push')
 }
 
 // ─── Skills & Tech ─────────────────────────────────────────────────────────
@@ -304,8 +386,8 @@ function touchStep4() {
 }
 
 function goToStep(target: number) {
-  // Allow jumping to any step (clickable indicators)
-  step.value = target
+  // Allow jumping to any step (clickable indicators); Back returns to the step before the jump
+  if (target !== step.value) goTo(target as Screen, 'push')
 }
 
 function nextStep() {
@@ -313,15 +395,15 @@ function nextStep() {
     touchStep1()
     if (!step1Valid.value) return
     track('onboarding_step', { step: 2 })
-    step.value = 2
+    goTo(2, 'push')
   } else if (step.value === 2) {
     touchStep2()
     if (!step2Valid.value) return
     track('onboarding_step', { step: 3 })
-    step.value = 3
+    goTo(3, 'push')
   } else if (step.value === 3) {
     track('onboarding_step', { step: 4 })
-    step.value = 4
+    goTo(4, 'push')
   } else if (step.value === 4) {
     touchStep4()
     if (!step4Valid.value) return
@@ -330,7 +412,7 @@ function nextStep() {
 }
 
 function prevStep() {
-  if (step.value > 1) step.value--
+  if (step.value > 1) goTo((step.value - 1) as Screen, 'back')
 }
 
 // ─── Finish ────────────────────────────────────────────────────────────────
@@ -370,17 +452,22 @@ function fieldClass(hasError: boolean, isTouched: boolean): string {
   <main class="pt-20 pb-20 px-4 sm:px-6 max-w-2xl mx-auto">
 
     <!-- One-URL AI import (default for new users) -->
+    <!-- Stays mounted (hidden) behind the form once shown, so Back to it keeps its URL/review (T-0636) -->
     <ProfileImport
-      v-if="mode === 'import'"
+      v-if="importMounted"
+      v-show="mode === 'import'"
       :saving="saving"
       :initial-url="pendingImportUrl"
+      :show-review="route.query.step === 'review'"
       @save="saveFromImport"
-      @manual="mode = 'form'"
+      @manual="openForm"
+      @reviewed="goTo('review', 'push')"
+      @start-over="backToImport"
     />
     <!-- The import screen saves through finish() too: show a failed save here as well (T-0517) -->
     <p v-if="mode === 'import' && saveError" role="alert" class="mt-3 text-sm text-danger text-center">{{ saveError }}</p>
 
-    <template v-else-if="mode === 'form'">
+    <template v-if="mode === 'form'">
 
     <!-- Quick Start Banner -->
     <div class="mb-6 bg-accent/10 border border-accent/30 rounded-xl px-4 py-3 flex items-start gap-3">
@@ -462,7 +549,7 @@ function fieldClass(hasError: boolean, isTouched: boolean): string {
     ─────────────────────────────────────────────────────────── -->
     <Transition name="slide" mode="out-in">
       <div v-if="step === 1" key="step1" class="bg-surface border border-border rounded-2xl p-6 sm:p-8 space-y-5">
-        <h2 class="text-lg font-semibold">About You</h2>
+        <h2 data-step-title="1" tabindex="-1" class="text-lg font-semibold outline-none">About You</h2>
 
         <!-- Headline -->
         <div>
@@ -555,7 +642,7 @@ function fieldClass(hasError: boolean, isTouched: boolean): string {
     ─────────────────────────────────────────────────────────── -->
     <Transition name="slide" mode="out-in">
       <div v-if="step === 2" key="step2" class="bg-surface border border-border rounded-2xl p-6 sm:p-8 space-y-6">
-        <h2 class="text-lg font-semibold">Skills &amp; Tech Stack</h2>
+        <h2 data-step-title="2" tabindex="-1" class="text-lg font-semibold outline-none">Skills &amp; Tech Stack</h2>
 
         <!-- Skills -->
         <div>
@@ -703,7 +790,7 @@ function fieldClass(hasError: boolean, isTouched: boolean): string {
     <Transition name="slide" mode="out-in">
       <div v-if="step === 3" key="step3" class="bg-surface border border-border rounded-2xl p-6 sm:p-8 space-y-5">
         <div>
-          <h2 class="text-lg font-semibold">Your Best Projects</h2>
+          <h2 data-step-title="3" tabindex="-1" class="text-lg font-semibold outline-none">Your Best Projects</h2>
           <p class="text-sm text-text-2 mt-1">Add 2-4 projects that showcase your skills — these become case studies in your outreach.</p>
         </div>
 
@@ -803,7 +890,7 @@ function fieldClass(hasError: boolean, isTouched: boolean): string {
                 />
                 <button
                   type="button"
-                  @click="mode = 'import'"
+                  @click="goTo('import', 'push')"
                   class="mt-1 text-xs text-brand-light hover:underline bg-transparent border-0 p-0 cursor-pointer"
                 >
                   <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Import all projects from your site
@@ -869,7 +956,7 @@ function fieldClass(hasError: boolean, isTouched: boolean): string {
     ─────────────────────────────────────────────────────────── -->
     <Transition name="slide" mode="out-in">
       <div v-if="step === 4" key="step4" class="bg-surface border border-border rounded-2xl p-6 sm:p-8 space-y-6">
-        <h2 class="text-lg font-semibold">Links &amp; Target Market</h2>
+        <h2 data-step-title="4" tabindex="-1" class="text-lg font-semibold outline-none">Links &amp; Target Market</h2>
 
         <!-- Social links -->
         <div>
