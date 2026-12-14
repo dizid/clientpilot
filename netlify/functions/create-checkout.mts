@@ -4,6 +4,7 @@ import { query } from './lib/db.mjs'
 import { validate, requireString } from './lib/validate.mjs'
 import { safeError, errorStatus } from './lib/errors.mjs'
 import { planForPrice, hasOtherLiveProSubscription } from './lib/plans.mjs'
+import { checkoutReturnOrigin } from './lib/return-origin.mjs'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
@@ -71,8 +72,9 @@ export default async (req: Request) => {
 
     const mode = plan === 'pro' ? 'subscription' : 'payment'
 
-    // Never trust req.headers.get('origin') — attacker can redirect Stripe to malicious URL
-    const origin = process.env.SITE_URL || 'https://clientpilot-app.netlify.app'
+    // Never trust req.headers.get('origin') — attacker can redirect Stripe to malicious URL.
+    // The request's own host is used only when it is one of ours (lib/return-origin.mts).
+    const origin = checkoutReturnOrigin(req.url, process.env.SITE_URL || 'https://clientpilot-app.netlify.app')
 
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
