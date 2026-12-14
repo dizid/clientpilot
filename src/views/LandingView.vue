@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { track } from '@/lib/analytics'
+import ShareBar from '@/components/ShareBar.vue'
 import { savePendingImportUrl } from '@/lib/pending-import'
 import { LANDING_FAQS, type LandingFaq } from '@/content/landing-faqs'
 
@@ -569,6 +570,18 @@ function toggleFaq(index: number) {
           <i class="fa-solid fa-rocket mr-2"></i>
           Get Started Free
         </button>
+
+        <!-- Share bar (share-bar--001); neutral text from the DeepSeek
+             viral-hooks list (T-0839). url = the canonical address in
+             index.html: change both together when clientpilot.dizid.com
+             becomes the main address (PR #1). -->
+        <ShareBar
+          class="mt-12 text-text-2"
+          url="https://clientpilot.dev/"
+          title="ClientPilot"
+          text="ClientPilot turns a pasted portfolio into LinkedIn posts, outreach templates and profile copy. $9/mo, or $69 lifetime. Not a CRM."
+          heading="Share ClientPilot"
+        />
       </div>
     </section>
 
