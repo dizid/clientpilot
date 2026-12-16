@@ -167,8 +167,8 @@ function toggleFaq(index: number) {
         </div>
 
         <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight mb-6">
-          Stop Chasing Clients.<br />
-          <span class="text-gradient">Let AI Bring Them to You.</span>
+          Turn Your Portfolio&nbsp;Into<br />
+          <span class="text-gradient">Client-Winning Content.</span>
         </h1>
 
         <p class="text-lg sm:text-xl text-text-2 max-w-2xl mx-auto mb-8 leading-relaxed">

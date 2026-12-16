@@ -11,6 +11,10 @@ export interface LandingFaq {
 
 export const LANDING_FAQS: LandingFaq[] = [
   {
+    q: 'Is ClientPilot a CRM?',
+    a: 'No. ClientPilot doesn\'t track deals, contacts or pipelines. It writes the content that helps you get clients: LinkedIn posts, outreach templates, platform profile text, a Dev.to article, portfolio page copy and elevator pitches, all built from your own profile.',
+  },
+  {
     q: 'What kind of content does ClientPilot generate?',
     a: 'ClientPilot generates 6 types of content: LinkedIn Posts (7 posts), Outreach Templates (6: cold messages to a funded startup, a CTO and an agency, a warm note to a former colleague, a LinkedIn message after engaging with someone\'s post, and a reply to a freelance platform inquiry), a Dev.to Article (a 600-900 word case study of your strongest project), Platform Profile text (short bio, full bio, skills, availability and rate wording for Toptal, Arc.dev, freelance.nl and similar platforms), Portfolio Page copy (a complete /hire page), and Elevator Pitch formats (30-sec pitch, X bio, LinkedIn headline, email signature, GitHub README and a one-liner).',
   },
@@ -29,6 +33,14 @@ export const LANDING_FAQS: LandingFaq[] = [
   {
     q: 'Is there an API or integrations?',
     a: 'Not yet. Direct publishing integrations (LinkedIn, Dev.to) and an API for automation are on the roadmap. Lifetime plan holders will get these features at no extra cost when they ship.',
+  },
+  {
+    q: 'Do I need a big portfolio?',
+    a: 'No. One project is enough to start. Paste your portfolio or GitHub link and ClientPilot reads it for you, or skip the link and fill in your profile by hand. You can add more projects anytime.',
+  },
+  {
+    q: 'Do I have to subscribe?',
+    a: 'No. The free plan gives you one preview generation, no card needed. After that it\'s your call: Pro is $9 a month, or pay $69 once for Lifetime, with no recurring charge.',
   },
   {
     q: 'Can I cancel my subscription?',
