@@ -167,7 +167,7 @@ function toggleFaq(index: number) {
         </div>
 
         <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight mb-6">
-          Turn Your Portfolio Into<br />
+          Turn Your Portfolio&nbsp;Into<br />
           <span class="text-gradient">Client-Winning Content.</span>
         </h1>
 
