@@ -136,6 +136,13 @@ describe('re-subscribed customer stays Pro (T-0944)', () => {
     expect(downgrades()).toHaveLength(1)
   })
 
+  it('once "Subscriptions: Read" is granted, a replaced A is only ignored while B is really live', async () => {
+    fake.subscriptionsListDenied = false
+    fake.liveSubscriptions = [] // B was cancelled later: nothing live
+    await send({ type: 'customer.subscription.updated', data: { object: proSub('sub_A', 'past_due') } })
+    expect(downgrades()).toHaveLength(1)
+  })
+
   it('another app\'s subscription on the shared account is ignored', async () => {
     await send({ type: 'customer.subscription.deleted', data: { object: { ...proSub('sub_X', 'canceled'), items: { data: [{ price: { id: 'price_other_app' } }] } } } })
     expect(queries).toHaveLength(0)

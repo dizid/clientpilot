@@ -23,16 +23,17 @@ export function isProSubscription(subscription: Stripe.Subscription): boolean {
 }
 
 /**
- * True when the customer has a live (active or trialing) ClientPilot Pro
- * subscription other than `exceptId`. Late events from an OLD subscription
- * (final failed retry, deletion) must not drop a user who already pays for a
- * newer one; the users table keeps no subscription id, so Stripe is asked.
+ * Whether the customer has a live (active or trialing) ClientPilot Pro
+ * subscription other than `exceptId`: true / false, or null when Stripe
+ * can't tell us. Late events from an OLD subscription (final failed retry,
+ * deletion) must not drop a user who already pays for a newer one; the users
+ * table keeps no subscription id, so Stripe is asked.
  */
-export async function hasOtherLiveProSubscription(
+export async function liveOtherProSubscription(
   stripe: Stripe,
   customerId: string,
   exceptId?: string
-): Promise<boolean> {
+): Promise<boolean | null> {
   try {
     const subscriptions = await stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 20 })
     return subscriptions.data.some(
@@ -40,11 +41,19 @@ export async function hasOtherLiveProSubscription(
     )
   } catch (err) {
     // ClientPilot's restricted Stripe key (Nov 12 2026) may not read subscriptions
-    // ("Subscriptions: Read" off). Then behave as before this check existed
-    // instead of failing the webhook or the checkout.
+    // ("Subscriptions: Read" off; checked Dec 18: still off).
     console.warn('Could not list Stripe subscriptions:', err instanceof Error ? err.message.slice(0, 120) : err)
-    return false
+    return null
   }
+}
+
+/** Same, with "unknown" counted as no (used by create-checkout: behave as before). */
+export async function hasOtherLiveProSubscription(
+  stripe: Stripe,
+  customerId: string,
+  exceptId?: string
+): Promise<boolean> {
+  return (await liveOtherProSubscription(stripe, customerId, exceptId)) === true
 }
 
 /**
@@ -92,16 +101,21 @@ export function invoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
 }
 
 /**
- * A downgrade event about `subscriptionId` must be ignored when the customer
- * still pays for another Pro subscription (needs "Subscriptions: Read") or
- * when that subscription was replaced by a newer Pro checkout (works today).
+ * Whether a downgrade event about `subscriptionId` must be ignored.
+ * - Stripe can list subscriptions ("Subscriptions: Read" on the key): only a
+ *   really live other Pro subscription keeps Pro; otherwise downgrade.
+ * - It can't (the key today): keep Pro when a newer Pro checkout replaced this
+ *   subscription. Residual risk accepted until the permission exists: if that
+ *   newer subscription was later cancelled and the old one revived and failed
+ *   again, its failure is ignored.
  */
 export async function keepsProDespite(
   stripe: Stripe,
   customerId: string,
   subscriptionId: string | null | undefined
 ): Promise<boolean> {
-  if (await hasOtherLiveProSubscription(stripe, customerId, subscriptionId ?? undefined)) return true
+  const liveOther = await liveOtherProSubscription(stripe, customerId, subscriptionId ?? undefined)
+  if (liveOther !== null) return liveOther
   return isSupersededProSubscription(stripe, customerId, subscriptionId)
 }
 
