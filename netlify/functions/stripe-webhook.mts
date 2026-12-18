@@ -1,7 +1,7 @@
 import Stripe from 'stripe'
 import { query } from './lib/db.mjs'
 import { safeError } from './lib/errors.mjs'
-import { planForPrice, isProSubscription, hasOtherLiveProSubscription, UUID_PATTERN } from './lib/plans.mjs'
+import { planForPrice, isProSubscription, keepsProDespite, invoiceSubscriptionId, UUID_PATTERN } from './lib/plans.mjs'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
@@ -82,7 +82,7 @@ export default async (req: Request) => {
       const customerId = subscription.customer as string
       // Another app's subscription, or an old one while a newer Pro subscription pays
       if (!isProSubscription(subscription)) break
-      if (await hasOtherLiveProSubscription(stripe, customerId, subscription.id)) break
+      if (await keepsProDespite(stripe, customerId, subscription.id)) break
 
       await query(
         "UPDATE users SET plan = 'free', updated_at = NOW() WHERE stripe_customer_id = $1 AND plan IS DISTINCT FROM 'lifetime'",
@@ -95,9 +95,9 @@ export default async (req: Request) => {
       // Card declined — downgrade to free so they can't keep using Pro for free
       const invoice = event.data.object as Stripe.Invoice
       const customerId = invoice.customer as string
-      // Keep Pro when the customer still has a live Pro subscription (the failed
-      // invoice belongs to an old one, or to another app)
-      if (customerId && !(await hasOtherLiveProSubscription(stripe, customerId))) {
+      // Keep Pro when the failed invoice belongs to an old subscription the customer
+      // replaced with a newer Pro checkout, or they still pay for another Pro one
+      if (customerId && !(await keepsProDespite(stripe, customerId, invoiceSubscriptionId(invoice)))) {
         await query(
           "UPDATE users SET plan = 'free', updated_at = NOW() WHERE stripe_customer_id = $1 AND plan IS DISTINCT FROM 'lifetime'",
           [customerId]
@@ -118,7 +118,7 @@ export default async (req: Request) => {
         )
       } else if (
         (subscription.status === 'past_due' || subscription.status === 'canceled' || subscription.status === 'unpaid') &&
-        !(await hasOtherLiveProSubscription(stripe, customerId, subscription.id))
+        !(await keepsProDespite(stripe, customerId, subscription.id))
       ) {
         await query(
           "UPDATE users SET plan = 'free', updated_at = NOW() WHERE stripe_customer_id = $1 AND plan IS DISTINCT FROM 'lifetime'",

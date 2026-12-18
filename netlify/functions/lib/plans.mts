@@ -47,4 +47,62 @@ export async function hasOtherLiveProSubscription(
   }
 }
 
+/**
+ * True when `subscriptionId` came from an OLDER ClientPilot Pro checkout than the
+ * customer's newest one (T-0944). Scenario: a renewal fails, the customer
+ * subscribes again (new checkout, subscription B); the old subscription A's
+ * later retries and final cancellation must not set them back to Free while B
+ * pays. ClientPilot's restricted key can read Checkout Sessions but not
+ * Subscriptions, so the order comes from the customer's completed checkouts.
+ * Unknown (list fails, subscription not found among the checkouts) = false,
+ * i.e. the old behaviour: the event may downgrade.
+ */
+export async function isSupersededProSubscription(
+  stripe: Stripe,
+  customerId: string,
+  subscriptionId: string | null | undefined
+): Promise<boolean> {
+  if (!customerId || !subscriptionId) return false
+  try {
+    const sessions = await stripe.checkout.sessions.list({ customer: customerId, status: 'complete', limit: 100 })
+    const proCheckouts = sessions.data
+      // Lifetime is mode 'payment'; customers are ClientPilot's own, older sessions may lack the app tag
+      .filter((s) => s.mode === 'subscription' && (s.metadata?.app ?? 'clientpilot') === 'clientpilot')
+      .map((s) => ({
+        subscriptionId: typeof s.subscription === 'string' ? s.subscription : s.subscription?.id,
+        created: s.created,
+      }))
+      .filter((c): c is { subscriptionId: string; created: number } => Boolean(c.subscriptionId))
+    const own = proCheckouts.find((c) => c.subscriptionId === subscriptionId)
+    if (!own) return false
+    return proCheckouts.some((c) => c.subscriptionId !== subscriptionId && c.created > own.created)
+  } catch (err) {
+    console.warn('Could not list Stripe checkout sessions:', err instanceof Error ? err.message.slice(0, 120) : err)
+    return false
+  }
+}
+
+/** The subscription an invoice belongs to (API 2025+: invoice.parent; older: invoice.subscription). */
+export function invoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
+  const fromParent = invoice.parent?.subscription_details?.subscription
+  const legacy = (invoice as unknown as { subscription?: string | { id: string } | null }).subscription
+  const value = fromParent ?? legacy
+  if (!value) return null
+  return typeof value === 'string' ? value : value.id
+}
+
+/**
+ * A downgrade event about `subscriptionId` must be ignored when the customer
+ * still pays for another Pro subscription (needs "Subscriptions: Read") or
+ * when that subscription was replaced by a newer Pro checkout (works today).
+ */
+export async function keepsProDespite(
+  stripe: Stripe,
+  customerId: string,
+  subscriptionId: string | null | undefined
+): Promise<boolean> {
+  if (await hasOtherLiveProSubscription(stripe, customerId, subscriptionId ?? undefined)) return true
+  return isSupersededProSubscription(stripe, customerId, subscriptionId)
+}
+
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
