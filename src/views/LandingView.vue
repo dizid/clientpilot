@@ -215,7 +215,7 @@ function toggleFaq(index: number) {
       <div class="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-10 text-sm text-text-3">
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-gift text-brand/60 text-base"></i>
-          <span>Free preview, no card needed</span>
+          <span>1 free generation, no card needed</span>
         </div>
         <div class="hidden sm:block w-px h-4 bg-border-2"></div>
         <div class="flex items-center gap-2">
@@ -442,7 +442,7 @@ function toggleFaq(index: number) {
           <p class="text-text-3 text-sm mb-6">See what ClientPilot can do</p>
           <div class="text-4xl font-bold mb-6">$0</div>
           <ul class="space-y-3 text-sm text-text-2 mb-8 flex-1">
-            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-success mt-0.5 shrink-0"></i> 1 preview generation</li>
+            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-success mt-0.5 shrink-0"></i> 1 free generation</li>
             <li class="flex items-start gap-2"><i class="fa-solid fa-check text-success mt-0.5 shrink-0"></i> See all content types</li>
             <li class="flex items-start gap-2"><i class="fa-solid fa-xmark text-text-3 mt-0.5 shrink-0"></i> <span class="text-text-3">Regenerate pieces with your feedback</span></li>
           </ul>
