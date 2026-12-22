@@ -40,7 +40,7 @@ export const LANDING_FAQS: LandingFaq[] = [
   },
   {
     q: 'Do I have to subscribe?',
-    a: 'No. The free plan gives you one preview generation, no card needed. After that it\'s your call: Pro is $9 a month, or pay $69 once for Lifetime, with no recurring charge.',
+    a: 'No. The free plan gives you one generation, no card needed. After that it\'s your call: Pro is $9 a month, or pay $69 once for Lifetime, with no recurring charge.',
   },
   {
     q: 'Can I cancel my subscription?',

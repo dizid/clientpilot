@@ -51,7 +51,7 @@ onMounted(() => {
       <section class="mt-6 bg-surface border border-border rounded-2xl p-6">
         <p class="text-text mb-3">
           ClientPilot writes your LinkedIn posts, outreach emails and platform profiles from your own profile.
-          Free preview, no card needed.
+          1 free generation, no card needed.
         </p>
         <a
           href="/"
