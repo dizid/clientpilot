@@ -55,7 +55,7 @@ onMounted(startCheckout)
   <div class="min-h-screen flex items-center justify-center px-4">
     <div class="w-full max-w-md bg-surface border border-border rounded-2xl p-8 text-center">
       <template v-if="working">
-        <i class="fa-solid fa-spinner fa-spin text-2xl text-brand mb-4"></i>
+        <i class="fa-solid fa-spinner fa-spin text-2xl text-brand-light mb-4"></i>
         <p class="text-text-2">Opening secure checkout&hellip;</p>
       </template>
       <template v-else>
