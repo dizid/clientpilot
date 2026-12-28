@@ -167,13 +167,13 @@ function toggleFaq(index: number) {
         </div>
 
         <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight mb-6">
-          Turn Your Portfolio&nbsp;Into<br />
-          <span class="text-gradient">Client-Winning Content.</span>
+          Stop Staring at a Blank Post&nbsp;Box.<br />
+          <span class="text-gradient">Your Portfolio Is the Brief.</span>
         </h1>
 
         <p class="text-lg sm:text-xl text-text-2 max-w-2xl mx-auto mb-8 leading-relaxed">
-          Paste your portfolio link. We read your projects and skills, then write LinkedIn posts,
-          outreach templates and platform profiles — ready to publish. No forms.
+          ClientPilot writes your LinkedIn posts, outreach templates and profile copy
+          from the work you've already done.
         </p>
 
         <form @submit.prevent="startWithUrl" class="max-w-xl mx-auto mb-4 flex flex-col sm:flex-row gap-3">
