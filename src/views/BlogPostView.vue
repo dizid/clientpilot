@@ -12,7 +12,7 @@ const post = computed(() => findPost(String(route.params.slug ?? '')))
 const relatedPosts = computed(() => (post.value ? relatedPostsFor(post.value) : []))
 
 onMounted(() => {
-  document.title = post.value ? `${post.value.title} | ClientPilot` : 'Post not found | ClientPilot'
+  document.title = post.value ? (post.value.seoTitle ?? `${post.value.title} | ClientPilot`) : 'Post not found | ClientPilot'
 })
 </script>
 
