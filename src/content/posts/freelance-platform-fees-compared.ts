@@ -6,8 +6,9 @@ import type { BlogPost } from './types'
 const post: BlogPost = {
   slug: 'freelance-platform-fees-compared',
   title: 'Freelance platform fees for developers compared (2026)',
+  seoTitle: 'How Freelance Platform Fees Really Work (2026) | ClientPilot',
   description:
-    'What Upwork, Fiverr, Contra, Malt, Toptal, Arc, Freelancer.com, PeoplePerHour, Braintrust and Lemon.io charge developers, plus free channels and a 30-day plan.',
+    'How platform fees and commissions work on talent marketplaces — and what Upwork, Fiverr, Contra, Malt, Toptal and more charge developers.',
   date: '2026-11-11',
   checked: '2026-11-11',
   readingMinutes: 9,

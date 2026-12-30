@@ -6,8 +6,9 @@ import type { BlogPost } from './types'
 const post: BlogPost = {
   slug: 'freelance-developer-rates',
   title: 'How to set your freelance developer rate (with 2026 data)',
+  seoTitle: 'What Should a Freelance Developer Charge in 2026? | ClientPilot',
   description:
-    'What Arc, Upwork, Malt and US labor data say about developer rates, when to bill hourly, daily or fixed, how to work out your floor rate and how to raise it.',
+    'Freelance developer rates explained: pricing factors, common structures, and how to quote with confidence on and off marketplaces.',
   date: '2026-11-11',
   checked: '2026-11-11',
   readingMinutes: 8,

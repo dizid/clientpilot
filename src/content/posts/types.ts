@@ -11,6 +11,12 @@ export interface BlogSource {
 export interface BlogPost {
   slug: string
   title: string
+  /**
+   * Full page <title> (brand included, max 70 characters) when it should differ
+   * from the H1 (`title`). Without it the page title is `${title} | ClientPilot`.
+   * Link previews (og:title, twitter:title) use the same text.
+   */
+  seoTitle?: string
   /** Meta description, 140-160 characters. */
   description: string
   /** Publication date, YYYY-MM-DD. */

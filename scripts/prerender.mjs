@@ -74,6 +74,9 @@ function checkBlogPost(post) {
   const where = `blog post "${post.slug}"`
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(post.slug)) throw new Error(`prerender: ${where}: bad slug`)
   if (!post.title || post.title.length > 70) throw new Error(`prerender: ${where}: title missing or over 70 characters`)
+  if (post.seoTitle !== undefined && (!post.seoTitle.endsWith('| ClientPilot') || post.seoTitle.length > 70)) {
+    throw new Error(`prerender: ${where}: seoTitle must end with "| ClientPilot" and be at most 70 characters`)
+  }
   if (post.description.length < 120 || post.description.length > 170) {
     throw new Error(`prerender: ${where}: description is ${post.description.length} characters (want 120-170)`)
   }
@@ -178,7 +181,7 @@ PAGES.push(
     // <path>.html (not <path>/index.html) so Netlify serves it without a trailing-slash redirect (TestSwap pattern)
     file: `blog/${post.slug}.html`,
     head: {
-      title: `${post.title} | ClientPilot`,
+      title: post.seoTitle ?? `${post.title} | ClientPilot`,
       description: post.description,
       jsonLd: blogPostJsonLd(post),
       // Link previews (LinkedIn, Facebook) read a post as an article with its dates
