@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { track } from '@/lib/analytics'
+import { signInErrorMessage } from '@/lib/sign-in-error'
 import { detectInAppBrowser, chromeIntentUrl, type InAppBrowser } from '@/lib/in-app-browser'
 
 const auth = useAuthStore()
@@ -52,7 +53,7 @@ async function handleGoogleLogin() {
     const redirect = (route.query.redirect as string) || '/workspace'
     router.push(redirect)
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : 'Sign in failed. Please try again.'
+    error.value = signInErrorMessage(e)
   } finally {
     loading.value = false
   }
