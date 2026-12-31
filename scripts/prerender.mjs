@@ -16,6 +16,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { checkSitemap } from './check-sitemap.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const distDir = join(root, 'dist')
@@ -158,10 +159,17 @@ function blogIndexJsonLd(posts) {
   }
 }
 
-const sitemap = await readFile(join(root, 'public', 'sitemap.xml'), 'utf8')
+// checkSitemap() throws on malformed XML (T-1077); the returned URLs must cover every
+// public page and post.
+const sitemapUrls = new Set(checkSitemap(await readFile(join(root, 'public', 'sitemap.xml'), 'utf8'), SITE_URL))
+for (const path of ['/', '/privacy', '/terms', '/blog']) {
+  if (!sitemapUrls.has(path === '/' ? `${SITE_URL}/` : `${SITE_URL}${path}`)) {
+    throw new Error(`prerender: ${path} is missing from public/sitemap.xml`)
+  }
+}
 for (const post of BLOG_POSTS) {
   checkBlogPost(post)
-  if (!sitemap.includes(`<loc>${SITE_URL}/blog/${post.slug}</loc>`)) {
+  if (!sitemapUrls.has(`${SITE_URL}/blog/${post.slug}`)) {
     throw new Error(`prerender: blog post "${post.slug}" is missing from public/sitemap.xml`)
   }
 }
