@@ -52,7 +52,7 @@ Indexes: `idx_pieces_user_type`, `idx_pieces_status`, `idx_targets_user`, `idx_r
 
 ### Backend (Netlify Functions)
 - **Auth:** Firebase Admin SDK verifies ID tokens, upserts user in DB
-- **AI:** Anthropic Claude API (`claude-sonnet-4-20250514`) generates content, responses parsed into individual pieces
+- **AI:** Anthropic Claude API (`claude-haiku-4-5-20251001`, override with `CLAUDE_MODEL`) generates content, responses parsed into individual pieces
 - **Content types:** `linkedin_posts` (10), `outreach_templates` (9), `devto_article` (1), `platform_profile` (5), `portfolio_page` (7), `elevator_pitch` (6)
 - **Piece lifecycle:** Generated → individual pieces stored → edit/regenerate/status track → stats aggregation
 - **Import (no forms):** `import-profile` (portfolio URL / GitHub / pasted CV → draft profile) and `import-target` (prospect URL → niche/platform/pain point). Both return drafts only; URL fetching goes through `lib/web-fetch.mts` (SSRF guard runs inside the socket DNS lookup — keep using it for any user-supplied URL)
