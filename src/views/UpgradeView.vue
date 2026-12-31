@@ -8,6 +8,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { createCheckout } from '@/lib/api'
 import { track } from '@/lib/analytics'
+import { trackBeginCheckout } from '@/lib/checkout-tracking'
 
 // Same Stripe price IDs as the upgrade buttons in SettingsView and GenerateView
 const PRICE_IDS: Record<string, string> = {
@@ -41,6 +42,7 @@ async function startCheckout() {
   track('upgrade_click', { source: 'pricing', price_id: priceId })
   try {
     const { data } = await createCheckout(priceId)
+    trackBeginCheckout(priceId, 'pricing')
     window.location.href = data.url
   } catch {
     error.value = "We couldn't open the checkout. Please try again."

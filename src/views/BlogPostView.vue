@@ -3,13 +3,18 @@
 // The post body is trusted static HTML from src/content/posts (checked at build time).
 import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import BlogCta from '@/components/BlogCta.vue'
 import LegalFooter from '@/components/LegalFooter.vue'
 import { findPost, formatPostDate, relatedPostsFor } from '@/content/posts'
+import { splitPostHtml } from '@/content/split-post'
 
 const route = useRoute()
 const post = computed(() => findPost(String(route.params.slug ?? '')))
 // "Related guides" under the post: links every guide from other guides (in the prerendered HTML too)
 const relatedPosts = computed(() => (post.value ? relatedPostsFor(post.value) : []))
+
+// Long posts come in two halves with the ClientPilot box between them
+const bodyParts = computed(() => (post.value ? splitPostHtml(post.value.html) : []))
 
 onMounted(() => {
   document.title = post.value ? (post.value.seoTitle ?? `${post.value.title} | ClientPilot`) : 'Post not found | ClientPilot'
@@ -27,7 +32,10 @@ onMounted(() => {
         facts checked {{ formatPostDate(post.checked) }}
       </p>
 
-      <div class="post-body text-text-2 leading-relaxed" v-html="post.html"></div>
+      <template v-for="(part, index) in bodyParts" :key="index">
+        <BlogCta v-if="index > 0" :slug="post.slug" placement="mid" class="my-10" />
+        <div class="post-body text-text-2 leading-relaxed" v-html="part"></div>
+      </template>
 
       <section class="mt-10 bg-surface border border-border rounded-2xl p-6">
         <h2 class="text-lg font-semibold text-text mb-3">Sources</h2>
@@ -48,16 +56,7 @@ onMounted(() => {
         </ul>
       </section>
 
-      <section class="mt-6 bg-surface border border-border rounded-2xl p-6">
-        <p class="text-text mb-3">
-          ClientPilot writes your LinkedIn posts, outreach emails and platform profiles from your own profile.
-          1 free generation, no card needed.
-        </p>
-        <a
-          href="/"
-          class="inline-block px-5 py-2.5 text-sm font-semibold bg-brand hover:bg-brand-dark text-white rounded-lg no-underline transition"
-        >See how it works</a>
-      </section>
+      <BlogCta :slug="post.slug" placement="end" class="mt-6" />
 
       <LegalFooter />
     </article>

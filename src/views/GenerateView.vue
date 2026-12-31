@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { generateContent, createCheckout, saveTarget, importTarget, apiErrorMessage } from '@/lib/api'
 import { track } from '@/lib/analytics'
+import { trackBeginCheckout } from '@/lib/checkout-tracking'
 import AppNav from '@/components/AppNav.vue'
 
 const auth = useAuthStore()
@@ -195,6 +196,7 @@ async function handleUpgrade(priceId: string) {
   track('upgrade_click', { source: 'generate', price_id: priceId })
   try {
     const { data } = await createCheckout(priceId)
+    trackBeginCheckout(priceId, 'generate')
     window.location.href = data.url
   } catch {
     error.value = 'Failed to start checkout. Please try again.'
