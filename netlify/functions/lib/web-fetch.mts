@@ -144,12 +144,38 @@ export async function fetchPage(startUrl: URL, timeoutMs: number): Promise<{ fin
   }
 }
 
+// ─── HTML scanning ───────────────────────────────────────────────────────────
+// The pages come from any address a user types, so scanning must take linear time:
+// patterns like /<[^>]+>/ or /<!--[\s\S]*?-->/ restart a scan to the end of the page at
+// every unclosed "<". A hostile 1.5 MB page then blocked the function until it was killed.
+
+/** Opening tags with this name, in order, with the position right after each tag. */
+function* openingTags(html: string, name: string): Generator<{ tag: string; end: number }> {
+  const opening = new RegExp(`<${name}\\b`, 'gi')
+  for (let match = opening.exec(html); match; match = opening.exec(html)) {
+    const close = html.indexOf('>', opening.lastIndex)
+    if (close === -1) return
+    yield { tag: html.slice(match.index, close + 1), end: close + 1 }
+    opening.lastIndex = close + 1
+  }
+}
+
+/** Position of the next `</name>` at or after `from`, or null. */
+function findClosingTag(html: string, name: string, from: number): { start: number; end: number } | null {
+  const closing = new RegExp(`</${name}>`, 'gi')
+  closing.lastIndex = from
+  const match = closing.exec(html)
+  return match ? { start: match.index, end: closing.lastIndex } : null
+}
+
 /** Same-site links that look like about/projects/portfolio pages. */
 export function findSubpages(html: string, base: URL, pattern: RegExp, max: number): URL[] {
   const found = new Map<string, URL>()
-  for (const match of html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"'#]+)["']/gi)) {
+  for (const { tag } of openingTags(html, 'a')) {
+    const href = tag.match(/\bhref\s*=\s*["']([^"'#]+)["']/i)?.[1]
+    if (!href) continue
     try {
-      const u = new URL(match[1], base)
+      const u = new URL(href, base)
       u.hash = ''
       u.search = ''
       if (u.hostname !== base.hostname) continue
@@ -177,27 +203,78 @@ function decodeEntities(s: string): string {
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
 }
 
+const SKIPPED_BLOCK = /^<(script|style|noscript|svg|template)\b/i
+const LINE_BREAK_TAG = /^<(br|\/p|\/div|\/li|\/h[1-6]|\/section|\/article)\b/i
+
+/** Drop comments, scripts and tags in one pass over the page. */
+function stripTags(html: string): string {
+  const parts: string[] = []
+  // Block names (and '-->') with no closing part further on: don't search for them again
+  const neverClosed = new Set<string>()
+  let position = 0
+
+  while (position < html.length) {
+    const open = html.indexOf('<', position)
+    if (open === -1) break
+    parts.push(html.slice(position, open))
+
+    if (html.startsWith('<!--', open) && !neverClosed.has('-->')) {
+      const end = html.indexOf('-->', open + 4)
+      if (end !== -1) {
+        parts.push(' ')
+        position = end + 3
+        continue
+      }
+      neverClosed.add('-->')
+    }
+
+    const tagStart = html.slice(open, open + 12)
+    const block = tagStart.match(SKIPPED_BLOCK)?.[1].toLowerCase()
+    if (block && !neverClosed.has(block)) {
+      const closing = findClosingTag(html, block, open)
+      if (closing) {
+        parts.push(' ')
+        position = closing.end
+        continue
+      }
+      neverClosed.add(block)
+    }
+
+    const close = html.indexOf('>', open + 1)
+    if (close === -1) {
+      // No tag ends after this point: the rest is plain text
+      position = open
+      break
+    }
+    parts.push(LINE_BREAK_TAG.test(tagStart) ? '\n' : ' ')
+    position = close + 1
+  }
+
+  parts.push(html.slice(position))
+  return parts.join('')
+}
+
 export function htmlToText(html: string): string {
-  return decodeEntities(
-    html
-      .replace(/<(script|style|noscript|svg|template)\b[\s\S]*?<\/\1>/gi, ' ')
-      .replace(/<!--[\s\S]*?-->/g, ' ')
-      .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/section|\/article)\b[^>]*>/gi, '\n')
-      .replace(/<[^>]+>/g, ' ')
-  )
+  return decodeEntities(stripTags(html))
     .replace(/[ \t]+/g, ' ')
     .replace(/\n\s*\n+/g, '\n')
     .trim()
 }
 
+/** More JSON-LD blocks than this never fit in the AI prompt anyway (3,000 chars each). */
+const MAX_JSON_LD_BLOCKS = 8
+
 /** Title, meta/OG tags and JSON-LD — often the only content on JS-rendered sites. */
 export function extractMeta(html: string): string {
   const parts: string[] = []
-  const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]
-  if (title) parts.push(`Title: ${decodeEntities(title.trim())}`)
+  const titleTag = openingTags(html, 'title').next().value
+  const titleClose = titleTag && findClosingTag(html, 'title', titleTag.end)
+  if (titleTag && titleClose) {
+    const title = html.slice(titleTag.end, titleClose.start).trim()
+    if (title) parts.push(`Title: ${decodeEntities(title)}`)
+  }
 
-  for (const m of html.matchAll(/<meta\b[^>]*>/gi)) {
-    const tag = m[0]
+  for (const { tag } of openingTags(html, 'meta')) {
     const key = tag.match(/\b(?:name|property)\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase()
     const content = tag.match(/\bcontent\s*=\s*["']([^"']*)["']/i)?.[1]
     if (key && content && /^(description|keywords|author|og:title|og:description|twitter:description)$/.test(key)) {
@@ -205,8 +282,13 @@ export function extractMeta(html: string): string {
     }
   }
 
-  for (const m of html.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
-    parts.push(`JSON-LD: ${m[1].trim().slice(0, 3000)}`)
+  let jsonLdBlocks = 0
+  for (const { tag, end } of openingTags(html, 'script')) {
+    if (!/\btype\s*=\s*["']application\/ld\+json["']/i.test(tag)) continue
+    const closing = findClosingTag(html, 'script', end)
+    if (!closing) break
+    parts.push(`JSON-LD: ${html.slice(end, closing.start).trim().slice(0, 3000)}`)
+    if (++jsonLdBlocks >= MAX_JSON_LD_BLOCKS) break
   }
   return parts.join('\n')
 }
