@@ -5,7 +5,7 @@ import { track } from '@/lib/analytics'
 
 const props = defineProps<{ slug: string; placement: 'mid' | 'end' }>()
 
-function trackClick(target: 'start_free' | 'pricing') {
+function trackClick(target: 'start_free' | 'pricing' | 'demo') {
   track('cta_click', { source: `blog_${props.slug}`, placement: props.placement, target })
 }
 </script>
@@ -23,7 +23,12 @@ function trackClick(target: 'start_free' | 'pricing') {
         class="inline-block px-5 py-3 text-sm font-semibold bg-brand hover:bg-brand-dark text-white rounded-lg no-underline transition"
         @click="trackClick('start_free')"
       >Start free</router-link>
-      <!-- Plain link: a full page load lets the browser scroll to the pricing section -->
+      <!-- Plain links: a full page load lets the browser scroll to the landing page section -->
+      <a
+        href="/#demo"
+        class="inline-block py-2 text-sm text-brand-light hover:text-brand underline underline-offset-2"
+        @click="trackClick('demo')"
+      >See it in action</a>
       <a
         href="/#pricing"
         class="inline-block py-2 text-sm text-brand-light hover:text-brand underline underline-offset-2"
