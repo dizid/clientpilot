@@ -56,11 +56,12 @@ export const useAuthStore = defineStore('auth', () => {
     })
   }
 
-  async function login() {
+  /** Resolves to true for a brand-new account. */
+  async function login(): Promise<boolean> {
     // The login page already started init(), so this import is cached and the Google popup
     // still opens within the tap (phones block popups that open too long after it).
     const { signInWithGoogle } = await loadFirebase()
-    await signInWithGoogle()
+    return signInWithGoogle()
   }
 
   async function logout() {

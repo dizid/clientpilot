@@ -43,8 +43,9 @@ async function handleGoogleLogin() {
   loading.value = true
   error.value = ''
   try {
-    await auth.login()
+    const isNewAccount = await auth.login()
     track('login_success')
+    if (isNewAccount) track('sign_up', { method: 'Google' })
     // Load plan + profile state before navigating: the router guard reads hasProfile, which
     // was still false right after the popup, so returning users landed on the setup form.
     await auth.refreshPlan()

@@ -1,7 +1,8 @@
 import { createRouter, createMemoryHistory, createWebHistory } from 'vue-router'
 import { watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import { track, trackPageView } from '@/lib/analytics'
+import { trackPageView } from '@/lib/analytics'
+import { trackCheckoutSuccess } from '@/lib/checkout-tracking'
 import LandingView from '@/views/LandingView.vue'
 
 const router = createRouter({
@@ -89,7 +90,7 @@ router.beforeEach(async (to, from) => {
   if (!auth.hasProfile && to.name !== 'onboarding' && to.name !== 'upgrade') {
     // Paid before setting up a profile (pricing button -> /upgrade): Stripe returns them to
     // /dashboard?checkout=success, but WorkspaceView, which counts the purchase, never runs for them.
-    if (to.query.checkout === 'success') track('checkout_success')
+    if (to.query.checkout === 'success') trackCheckoutSuccess()
     // Already in the setup: stay on the step they're on (the top bar's links did nothing there
     // before the steps got their own address, /onboarding?step=N, T-0636 round 8)
     if (from.name === 'onboarding') return false

@@ -9,7 +9,7 @@ import StatsBar from '@/components/workspace/StatsBar.vue'
 import WorkspaceSidebar from '@/components/workspace/WorkspaceSidebar.vue'
 import ContentCard from '@/components/workspace/ContentCard.vue'
 import DistributionGuide from '@/components/workspace/DistributionGuide.vue'
-import { track } from '@/lib/analytics'
+import { trackCheckoutSuccess } from '@/lib/checkout-tracking'
 
 const content = useContentStore()
 const profile = useProfileStore()
@@ -38,7 +38,7 @@ async function waitForPaidPlan() {
 onMounted(async () => {
   // Track checkout success if redirected from Stripe
   if (route.query.checkout === 'success') {
-    track('checkout_success')
+    trackCheckoutSuccess()
     waitForPaidPlan()
   }
 

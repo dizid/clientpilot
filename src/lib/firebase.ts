@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth, connectAuthEmulator, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, type User } from 'firebase/auth'
+import { getAuth, connectAuthEmulator, GoogleAuthProvider, getAdditionalUserInfo, signInWithPopup, signOut, onAuthStateChanged, type User } from 'firebase/auth'
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -18,9 +18,10 @@ if (authEmulatorHost) {
 
 const googleProvider = new GoogleAuthProvider()
 
-export async function signInWithGoogle() {
+/** Opens Google's sign-in; true when this was the account's first sign-in (a new sign-up). */
+export async function signInWithGoogle(): Promise<boolean> {
   const result = await signInWithPopup(auth, googleProvider)
-  return result.user
+  return getAdditionalUserInfo(result)?.isNewUser === true
 }
 
 export async function logOut() {

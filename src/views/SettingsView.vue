@@ -5,6 +5,7 @@ import { useProfileStore } from '@/stores/profile'
 import { useContentStore } from '@/stores/content'
 import { createCheckout, apiErrorMessage } from '@/lib/api'
 import { track } from '@/lib/analytics'
+import { trackBeginCheckout } from '@/lib/checkout-tracking'
 import AppNav from '@/components/AppNav.vue'
 
 const auth = useAuthStore()
@@ -45,6 +46,7 @@ async function handleUpgrade(priceId: string) {
   upgradeError.value = ''
   try {
     const { data } = await createCheckout(priceId)
+    trackBeginCheckout(priceId, 'settings')
     window.location.href = data.url
   } catch (e) {
     upgradeError.value = apiErrorMessage(e, "We couldn't open the checkout. Please try again.")
