@@ -4,6 +4,7 @@ import { PROMPTS } from './lib/prompts.mjs'
 import { validate, requireOneOf, requireUUID } from './lib/validate.mjs'
 import { safeError, errorStatus } from './lib/errors.mjs'
 import { checkRateLimit, RATE_LIMIT_MESSAGE } from './lib/rate-limit.mjs'
+import { failGeneration, GENERATION_FAILED_MESSAGE } from './lib/generation-failure.mjs'
 
 /**
  * Sync enqueue endpoint.
@@ -50,6 +51,17 @@ export default async (req: Request) => {
       return Response.json({ error: 'Please set up your profile first' }, { status: 400 })
     }
 
+    // Only the user's own target: its name and niche come back in get-pieces
+    if (target_id) {
+      const targetCheck = await query(
+        'SELECT 1 FROM targets WHERE id = $1 AND user_id = $2',
+        [target_id, user.id]
+      )
+      if (targetCheck.rows.length === 0) {
+        return Response.json({ error: 'Target not found' }, { status: 404 })
+      }
+    }
+
     if (!(await checkRateLimit(user.id, 'generate'))) {
       return Response.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 })
     }
@@ -58,8 +70,9 @@ export default async (req: Request) => {
     // parallel requests can't all pass the check before any background worker
     // bumps the counter. The background worker decrements on failure so the
     // user gets their credit back if generation doesn't succeed.
-    // Pro/lifetime users skip this — they have no limit.
-    if (user.plan === 'free') {
+    // Pro/lifetime users skip this. Anything else (also an empty plan: the column
+    // allows NULL) counts as free.
+    if (user.plan !== 'pro' && user.plan !== 'lifetime') {
       const limitResult = await query(
         `UPDATE users
          SET generations_used = generations_used + 1, updated_at = NOW()
@@ -85,7 +98,8 @@ export default async (req: Request) => {
     // Netlify doesn't kill the request before the dispatch completes.
     // Background functions return 202 almost immediately.
     if (!INTERNAL_SECRET) {
-      await markFailed(generationId, user.id, 'INTERNAL_FUNCTION_SECRET not configured')
+      console.error('INTERNAL_FUNCTION_SECRET not configured')
+      await markFailed(generationId, user.id)
       return Response.json({ error: 'Server misconfiguration' }, { status: 500 })
     }
 
@@ -112,13 +126,13 @@ export default async (req: Request) => {
       if (invokeRes.status !== 202 && !invokeRes.ok) {
         const txt = await invokeRes.text()
         console.error('Background dispatch failed', invokeRes.status, txt)
-        await markFailed(generationId, user.id, `Background dispatch failed: ${invokeRes.status}`)
+        await markFailed(generationId, user.id)
         return Response.json({ error: 'Failed to start generation' }, { status: 500 })
       }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'dispatch failed'
       console.error('Background dispatch threw', msg)
-      await markFailed(generationId, user.id, msg.slice(0, 500))
+      await markFailed(generationId, user.id)
       return Response.json({ error: 'Failed to start generation' }, { status: 500 })
     }
 
@@ -131,17 +145,10 @@ export default async (req: Request) => {
   }
 }
 
-async function markFailed(generationId: string, userId: string, reason: string): Promise<void> {
+/** Failing to record the failure must not hide the original error response. */
+async function markFailed(generationId: string, userId: string): Promise<void> {
   try {
-    await query(
-      `UPDATE generations SET status = 'failed', error = $1, completed_at = NOW() WHERE id = $2`,
-      [reason, generationId]
-    )
-    // Give the free-tier credit back — counter was incremented at enqueue time
-    await query(
-      'UPDATE users SET generations_used = GREATEST(generations_used - 1, 0), updated_at = NOW() WHERE id = $1 AND COALESCE(plan, \'free\') = \'free\'',
-      [userId]
-    )
+    await failGeneration(generationId, userId, GENERATION_FAILED_MESSAGE)
   } catch (e) {
     console.error('markFailed query error', e)
   }

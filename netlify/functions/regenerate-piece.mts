@@ -15,6 +15,9 @@ import { checkRateLimit, RATE_LIMIT_MESSAGE } from './lib/rate-limit.mjs'
 
 const INTERNAL_SECRET = process.env.INTERNAL_FUNCTION_SECRET
 
+// Shown to the user; the real error only goes to the function log
+const REGENERATION_FAILED_MESSAGE = 'Regeneration failed. Please try again.'
+
 interface RegeneratePieceBody {
   pieceId: string
   feedback?: string
@@ -86,7 +89,8 @@ export default async (req: Request) => {
 
     // Dispatch background worker
     if (!INTERNAL_SECRET) {
-      await clearRegenStatus(pieceId, 'INTERNAL_FUNCTION_SECRET not configured')
+      console.error('INTERNAL_FUNCTION_SECRET not configured')
+      await clearRegenStatus(pieceId, REGENERATION_FAILED_MESSAGE)
       return Response.json({ error: 'Server misconfiguration' }, { status: 500 })
     }
 
@@ -111,13 +115,13 @@ export default async (req: Request) => {
       if (invokeRes.status !== 202 && !invokeRes.ok) {
         const txt = await invokeRes.text()
         console.error('Background dispatch failed', invokeRes.status, txt)
-        await clearRegenStatus(pieceId, `Background dispatch failed: ${invokeRes.status}`)
+        await clearRegenStatus(pieceId, REGENERATION_FAILED_MESSAGE)
         return Response.json({ error: 'Failed to start regeneration' }, { status: 500 })
       }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'dispatch failed'
       console.error('Background dispatch threw', msg)
-      await clearRegenStatus(pieceId, msg.slice(0, 500))
+      await clearRegenStatus(pieceId, REGENERATION_FAILED_MESSAGE)
       return Response.json({ error: 'Failed to start regeneration' }, { status: 500 })
     }
 

@@ -43,6 +43,11 @@ vi.mock('../functions/lib/auth.mjs', () => ({
   authenticateRequest: async () => ({ ...state.user }),
 }))
 
+vi.mock('../functions/lib/rate-limit.mjs', () => ({
+  checkRateLimit: async () => true,
+  RATE_LIMIT_MESSAGE: '',
+}))
+
 // Applies just the plan / customer updates the two handlers run, with their guards
 vi.mock('../functions/lib/db.mjs', () => ({
   query: vi.fn(async (sql: string, params: any[]) => {
