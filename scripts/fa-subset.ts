@@ -33,8 +33,11 @@ const SCAN_EXTENSIONS = new Set(['.vue', '.ts', '.js', '.html'])
 const FA_CLASS = /\bfa-[a-z0-9-]+/g
 /** A class name built from pieces ('fa-' + x, `fa-${x}`): the scan can't see the icon. */
 const GLUED_CLASS = /['"`]fa-['"`]|fa-\$\{/
-/** One icon rule in all.css, e.g. `.fa-gear::before {\n  content: "\f013"; }` */
-const ICON_RULE = /^\.(fa-[a-z0-9-]+)::?before \{\s*content: "\\([0-9a-f]+)"; \}\n*/gm
+/**
+ * One icon rule in all.css: `.fa-gear {\n  --fa: "\f013"; }` (Font Awesome 6.7+),
+ * or `.fa-gear::before {\n  content: "\f013"; }` (older 6.x).
+ */
+const ICON_RULE = /^\.(fa-[a-z0-9-]+)(?:::?before)? \{\s*(?:content|--fa): "\\([0-9a-f]+)"; \}\n*/gm
 /** A webfont source: the woff2 file followed by its ttf fallback. */
 const FONT_SRC =
   /url\("\.\.\/webfonts\/([a-z0-9-]+)\.woff2"\) format\("woff2"\), url\("\.\.\/webfonts\/\1\.ttf"\) format\("truetype"\)/g
