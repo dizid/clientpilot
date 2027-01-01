@@ -179,7 +179,7 @@ function toggleFaq(index: number) {
           A friendly writing helper for freelance developers
         </div>
 
-        <h1 class="text-4xl sm:text-5xl lg:text-[2.75rem] font-extrabold leading-tight mb-6">
+        <h1 class="text-3xl min-[360px]:text-4xl sm:text-5xl lg:text-[2.75rem] font-extrabold leading-tight text-balance mb-6">
           No more staring at a blank post&nbsp;box.<br />
           <span class="text-gradient">Your work already says plenty.</span>
         </h1>
@@ -647,7 +647,7 @@ function toggleFaq(index: number) {
 
         <div class="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-text-3">
           <p>
-            Built by <a href="https://dizid.com" target="_blank" class="text-brand-light hover:text-brand-light no-underline">Dizid</a>
+            Built by <a href="https://dizid.com" target="_blank" class="text-brand-light underline underline-offset-2">Dizid</a>
             &mdash; made with care for freelancers.
           </p>
           <div class="flex items-center gap-2 px-3 py-1.5 bg-surface-2 rounded-full border border-border">
