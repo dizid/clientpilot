@@ -1,0 +1,40 @@
+/* Warm "liever maken" theme (T-1267), only for the landing page and its pricing.
+   Tailwind 4 colour utilities read these variables, so overriding them on .warm
+   recolours the page without touching the dark app screens. */
+.warm {
+  --color-brand: #b93c0a;
+  --color-brand-light: #ad3908;
+  --color-brand-dark: #8f2f08;
+  --color-brand-glow: rgb(234 88 12 / 0.28);
+  --color-accent: #f59e0b;
+  --color-accent-light: #8a4b08;
+  --color-success: #047857;
+  --color-success-light: #046c4e;
+  --color-bg: #fff8ee;
+  --color-surface: #fffdf9;
+  --color-surface-2: #fdf0df;
+  --color-surface-3: #f6dfc3;
+  --color-text: #3a261d;
+  --color-text-2: #5e473a;
+  --color-text-3: #725b4b;
+  --color-border: #f0dcc3;
+  --color-border-2: #dcbd98;
+
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+body:has(.warm) {
+  background: #fff8ee;
+  color-scheme: light;
+}
+
+.warm ::selection {
+  background: #fcd9a8;
+  color: #3a261d;
+}
+
+/* Darker than the app's orange-to-amber gradient, so headline text stays readable on cream */
+.warm .text-gradient {
+  background-image: linear-gradient(120deg, #c2410c 0%, #be185d 100%);
+}
