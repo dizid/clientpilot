@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import AppNav from '@/components/AppNav.vue'
 import StatsBar from '@/components/workspace/StatsBar.vue'
 import WorkspaceSidebar from '@/components/workspace/WorkspaceSidebar.vue'
+import ShipToPost from '@/components/workspace/ShipToPost.vue'
 import ContentCard from '@/components/workspace/ContentCard.vue'
 import DistributionGuide from '@/components/workspace/DistributionGuide.vue'
 import { trackCheckoutSuccess } from '@/lib/checkout-tracking'
@@ -24,6 +25,7 @@ const tabLabels: Record<string, string> = {
   platform_profile: 'Platform Profiles',
   portfolio_page: 'Portfolio Page',
   elevator_pitch: 'Elevator Pitch & Bios',
+  ship_post: 'Ship-to-Post',
 }
 
 // Back from Stripe: the webhook that switches the plan can land a few seconds after the
@@ -92,9 +94,9 @@ watch(() => content.activeTab, (tab) => {
         <!-- Stats bar -->
         <StatsBar class="mb-6" />
 
-        <!-- Upgrade banner for free users -->
+        <!-- Upgrade banner for free users (the Ship-to-Post tab has its own) -->
         <div
-          v-if="!auth.isPro"
+          v-if="!auth.isPro && content.activeTab !== 'ship_post'"
           class="bg-brand/5 border border-brand/20 rounded-xl p-4 mb-6 flex items-center justify-between gap-4"
         >
           <div class="min-w-0">
@@ -124,6 +126,8 @@ watch(() => content.activeTab, (tab) => {
           </span>
         </div>
 
+        <ShipToPost v-if="content.activeTab === 'ship_post'" />
+
         <!-- Skeleton loading cards -->
         <div v-if="content.loading" class="space-y-4">
           <div
@@ -137,6 +141,14 @@ watch(() => content.activeTab, (tab) => {
             <div class="h-4 w-1/2 bg-surface-2 rounded"></div>
           </div>
         </div>
+
+        <!-- Ship-to-Post has its own box above instead of the Generate page -->
+        <p
+          v-else-if="content.activeTab === 'ship_post' && content.piecesByType.length === 0"
+          class="text-center text-sm text-text-3 py-8"
+        >
+          {{ auth.isPro ? 'Your updates are saved here.' : '' }}
+        </p>
 
         <!-- Empty state -->
         <div

@@ -37,11 +37,12 @@ const renderedContent = computed(() => {
   return null
 })
 
-const statusOptions: Array<{ value: ContentPiece['status']; label: string }> = [
+const statusOptions = computed<Array<{ value: ContentPiece['status']; label: string }>>(() => [
   { value: 'draft', label: 'Draft' },
-  { value: 'used', label: 'Used' },
+  // Ship-to-Post: this tracks what went out (and sets the tone of the next update)
+  { value: 'used', label: props.piece.type === 'ship_post' ? 'Posted' : 'Used' },
   { value: 'replied', label: 'Replied' },
-]
+])
 
 function startEdit() {
   track('piece_edit', { type: props.piece.type })
@@ -150,6 +151,9 @@ async function confirmDelete() {
         {{ piece.platform }}
       </span>
     </div>
+
+    <!-- Ship-to-Post: the link or note this was written from -->
+    <p v-if="piece.source" class="text-xs text-text-3 line-clamp-2 break-words">From: {{ piece.source }}</p>
 
     <!-- Content: view or edit -->
     <div v-if="!isEditing">

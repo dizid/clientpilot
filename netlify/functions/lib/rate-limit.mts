@@ -14,7 +14,8 @@ export const RATE_LIMITS = {
   import_profile: { limit: 10, windowSeconds: 3600 },
   import_target: { limit: 20, windowSeconds: 3600 },
   generate: { limit: 30, windowSeconds: 3600 },
-  regenerate: { limit: 60, windowSeconds: 3600 }
+  regenerate: { limit: 60, windowSeconds: 3600 },
+  ship_post: { limit: 20, windowSeconds: 3600 }
 } as const
 
 export type RateLimitAction = keyof typeof RATE_LIMITS

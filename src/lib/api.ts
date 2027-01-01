@@ -56,6 +56,7 @@ export interface ContentPiece {
   target_name?: string
   niche?: string
   platform?: string
+  source?: string | null // ship_post only: the link or note it was written from
   updated_at: string
   created_at: string
 }
@@ -190,6 +191,10 @@ export const getPieces = (type?: string) =>
 
 export const updatePiece = (id: string, patch: { content?: string; status?: string }) =>
   api.patch<{ piece: ContentPiece }>('/update-piece', { id, ...patch })
+
+// Ship-to-Post: link and/or note → LinkedIn update + client update (both saved)
+export const shipPost = (shipped: string) =>
+  api.post<{ pieces: ContentPiece[]; warning: string }>('/ship-post', { shipped })
 
 export const deletePiece = (id: string) =>
   api.post('/delete-piece', { id })

@@ -186,7 +186,7 @@ function toggleFaq(index: number) {
               inputmode="url"
               autocapitalize="off"
               aria-label="Your portfolio or GitHub URL"
-              placeholder="yourportfolio.com"
+              placeholder="github.com/you or yoursite.com"
               class="flex-1 bg-transparent text-text placeholder-text-3 focus:outline-none min-w-0 text-base"
             />
           </div>

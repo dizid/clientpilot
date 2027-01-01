@@ -67,7 +67,7 @@ const SOCIAL_ICONS: Record<string, string> = {
 // ─── Loading messages (import takes ~5-15s) ────────────────────────────────
 
 const LOADING_MESSAGES = [
-  'Reading your site…',
+  'Reading your link…',
   'Looking for your projects…',
   'Checking your GitHub…',
   'Picking out your skills and stack…',
@@ -198,7 +198,7 @@ function chipClass(selected: boolean): string {
         <i class="fa-solid fa-wand-magic-sparkles text-brand-light text-xl"></i>
       </div>
       <h1 tabindex="-1" class="text-xl font-bold outline-none">Skip the forms</h1>
-      <p class="text-sm text-text-2 mt-1">Paste your portfolio link — we'll pull your projects, skills and bio from it. You just check it.</p>
+      <p class="text-sm text-text-2 mt-1">Paste your GitHub or portfolio link — we'll pull your projects, skills and bio from it. You just check it.</p>
     </div>
 
     <form @submit.prevent="runImport" class="space-y-3">
@@ -206,12 +206,12 @@ function chipClass(selected: boolean): string {
         <i class="fa-solid fa-globe text-text-3 shrink-0"></i>
         <input
           v-model="url"
-          aria-label="Your portfolio or website URL"
+          aria-label="Your GitHub username, GitHub link or website"
           type="text"
           inputmode="url"
           autocomplete="url"
           autocapitalize="off"
-          placeholder="yourportfolio.com"
+          placeholder="github.com/you or yoursite.com"
           class="flex-1 bg-transparent text-text placeholder-text-3 focus:outline-none min-w-0 text-base"
         />
       </label>
@@ -286,7 +286,7 @@ function chipClass(selected: boolean): string {
   <div v-else-if="stage === 'loading'" class="bg-surface border border-border rounded-2xl p-10 text-center" aria-live="polite">
     <i class="fa-solid fa-spinner fa-spin text-3xl text-brand-light mb-4"></i>
     <p class="font-semibold">{{ LOADING_MESSAGES[loadingIndex] }}</p>
-    <p class="text-xs text-text-3 mt-2">Usually takes 5–15 seconds</p>
+    <p class="text-xs text-text-3 mt-2">GitHub takes a few seconds, a website 5–15 seconds</p>
   </div>
 
   <!-- ──────────────────────────────────────────────────────────

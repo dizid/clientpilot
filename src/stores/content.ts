@@ -5,6 +5,7 @@ import {
   updatePiece as apiUpdatePiece,
   deletePiece as apiDeletePiece,
   regeneratePiece as apiRegeneratePiece,
+  shipPost as apiShipPost,
   getStats as apiGetStats
 } from '@/lib/api'
 import type { ContentPiece, WorkspaceStats } from '@/lib/api'
@@ -103,6 +104,14 @@ export const useContentStore = defineStore('content', () => {
     }
   }
 
+  /** Writes and saves the two Ship-to-Post texts; resolves to a warning ('' when all went well). */
+  async function shipToPost(shipped: string): Promise<string> {
+    const { data } = await apiShipPost(shipped)
+    pieces.value = [...data.pieces, ...pieces.value]
+    loadStats()
+    return data.warning
+  }
+
   return {
     pieces,
     stats,
@@ -115,6 +124,7 @@ export const useContentStore = defineStore('content', () => {
     loadStats,
     updatePiece,
     removePiece,
-    regenerate
+    regenerate,
+    shipToPost
   }
 })
