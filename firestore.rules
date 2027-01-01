@@ -1,0 +1,11 @@
+// ClientPilot uses Firebase for sign-in only; all data lives in Neon Postgres.
+// Deny every client read and write, so enabling Firestore later cannot open it up.
+// NOT deployed (T-1171). Deploying needs Marc's OK.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
