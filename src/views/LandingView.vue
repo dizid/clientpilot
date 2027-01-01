@@ -6,6 +6,7 @@ import { track } from '@/lib/analytics'
 import ShareBar from '@/components/ShareBar.vue'
 import { savePendingImportUrl } from '@/lib/pending-import'
 import { LANDING_FAQS, type LandingFaq } from '@/content/landing-faqs'
+import { LANDING_GUIDES } from '@/content/landing-guides'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -542,6 +543,16 @@ function toggleFaq(index: number) {
             </div>
           </div>
         </div>
+
+        <!-- Internal links to the blog (T-1187) -->
+        <nav aria-labelledby="guides-heading" class="mt-12">
+          <h3 id="guides-heading" class="text-sm font-semibold text-text mb-2">Guides for freelance developers</h3>
+          <ul class="text-sm">
+            <li v-for="guide in LANDING_GUIDES" :key="guide.slug">
+              <a :href="`/blog/${guide.slug}`" class="inline-block py-1.5 text-brand-light underline underline-offset-2">{{ guide.title }}</a>
+            </li>
+          </ul>
+        </nav>
       </div>
     </section>
 
