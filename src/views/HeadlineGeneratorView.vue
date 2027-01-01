@@ -77,7 +77,7 @@ onMounted(() => {
         Free headline and bio generator <span aria-hidden="true">👋</span>
       </h1>
       <p class="text-text-2 leading-relaxed mb-2">
-        For freelancers who find it hard to write about themselves. Fill in a few words and get headline
+        For freelancers who find it hard to write about themselves. Enter a few details and get headline
         ideas plus three bios you can edit and paste.
       </p>
       <p class="text-sm text-accent-light mb-8">
@@ -99,7 +99,7 @@ onMounted(() => {
           <input id="hg-audience" v-model="form.audience" type="text" maxlength="60" placeholder="SaaS startups" class="field" />
         </div>
         <div>
-          <label for="hg-outcome" class="block text-sm font-medium mb-1">You help them… <span class="text-text-3">(optional)</span></label>
+          <label for="hg-outcome" class="block text-sm font-medium mb-1">How do you help them? <span class="text-text-3">(optional)</span></label>
           <input id="hg-outcome" v-model="form.outcome" type="text" maxlength="80" placeholder="ship features faster" class="field" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -116,7 +116,7 @@ onMounted(() => {
         </div>
         <p id="hg-error" role="alert" class="text-sm text-accent-light empty:hidden">{{ error }}</p>
         <button type="submit" class="w-full py-3 text-sm font-bold bg-brand hover:bg-brand-dark text-white rounded-lg cursor-pointer border-0 transition">
-          Write my headline and bio
+          Write my headlines and bios
         </button>
       </form>
 
@@ -124,7 +124,7 @@ onMounted(() => {
 
       <section v-if="shown.length" class="mt-10" aria-labelledby="hg-results">
         <h2 id="hg-results" ref="resultsHeading" tabindex="-1" class="text-2xl font-bold mb-1 focus:outline-none">Here are your ideas ✨</h2>
-        <p class="text-sm text-text-3 mb-5">Pick the one that sounds like you and change a word or two.</p>
+        <p class="text-sm text-text-3 mb-5">Pick what sounds like you and change a word or two.</p>
 
         <h3 class="text-lg font-semibold mb-3">Headlines</h3>
         <ul class="space-y-3 list-none p-0 m-0">
@@ -138,7 +138,7 @@ onMounted(() => {
             </button>
           </li>
         </ul>
-        <button v-if="allHeadlines.length > PER_PAGE" type="button" class="copy mt-3" @click="moreIdeas">Show other headlines</button>
+        <button v-if="allHeadlines.length > PER_PAGE" type="button" class="copy mt-3" @click="moreIdeas">Show different headlines</button>
 
         <h3 class="text-lg font-semibold mt-8 mb-3">Bios</h3>
         <div class="space-y-3">
@@ -159,12 +159,12 @@ onMounted(() => {
         <h2 id="hg-more" class="text-xl font-bold mb-2">Want the rest written for you too? 💛</h2>
         <p class="text-text-2 mb-3">
           ClientPilot reads your portfolio, GitHub or CV and writes LinkedIn posts, outreach messages,
-          platform profiles and pitches with AI.
+          freelance platform profiles and pitches with AI.
         </p>
         <ul class="text-sm text-text-2 space-y-1 pl-5 mb-4">
-          <li><strong class="text-text">Free:</strong> this page, and 1 AI generation with a free account.</li>
+          <li><strong class="text-text">Free:</strong> this page, plus 1 AI generation with a free account.</li>
           <li><strong class="text-text">Pro, $9/month:</strong> unlimited generations and rewrites with your feedback. Cancel anytime.</li>
-          <li><strong class="text-text">Lifetime, $69 once:</strong> everything in Pro, no monthly fee.</li>
+          <li><strong class="text-text">Lifetime, $69 one time:</strong> everything in Pro, no monthly fee.</li>
         </ul>
         <div class="flex flex-wrap items-center gap-3">
           <router-link to="/login" class="inline-block px-5 py-3 text-sm font-semibold bg-brand hover:bg-brand-dark text-white rounded-lg no-underline transition" @click="trackCta('headline_tool_free')">Try it free</router-link>

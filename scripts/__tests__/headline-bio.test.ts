@@ -39,6 +39,10 @@ describe('headline and bio templates', () => {
     expect(text).not.toContain('..')
   })
 
+  it('does not repeat a skill that is already in the role', () => {
+    expect(headlines(full).join('\n')).not.toMatch(/react react/i)
+  })
+
   it('uses no numbers the visitor did not type', () => {
     const input = { ...full, years: '', skills: 'React' }
     const text = [...headlines(input), ...bios(input).map((b) => b.text)].join('\n')

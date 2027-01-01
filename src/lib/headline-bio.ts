@@ -81,10 +81,11 @@ export function headlines(input: ProfileInput): string[] {
     !!(years && dots) && `${role} | ${years} with ${joinWords(top)}`,
     !!audience && `Freelance ${role} for ${audience}`,
     !!dots && `${role} | ${dots} | Open to freelance work`,
-    input.tone === 'friendly' && `Friendly ${role}${audience ? ` for ${audience}` : ''}. Let's build something good`,
+    input.tone === 'friendly' && `Friendly ${role}${audience ? ` for ${audience}` : ''}. Let's build something good.`,
     input.tone === 'direct' && `${role}. Available for freelance projects${audience ? ` with ${audience}` : ''}`,
     input.tone === 'playful' && `${role} by trade, problem untangler by habit${audience ? ` (for ${audience})` : ''}`,
-    !!skills[0] && `${skills[0]} ${role} for hire`,
+    // Not when the role already names the skill ("React React developer")
+    !!skills[0] && !role.toLowerCase().includes(skills[0].toLowerCase()) && `${skills[0]} ${role} for hire`,
     `Freelance ${role} | From first call to shipped work`,
     `${role} | Clear scope, regular updates, working results`,
     `Independent ${role}, open to new projects`,
@@ -127,14 +128,14 @@ export function bios(input: ProfileInput): Bio[] {
   const about = [
     `${hello} ${a} freelance ${midRole.replace(/^freelance\s+/i, '')}${withYears}.`,
     audience && outcome ? `I help ${audience} ${outcome}.` : audience ? `I work with ${audience}.` : outcome ? `I help you ${outcome}.` : '',
-    stack ? `My main tools are ${stack}.` : '',
+    stack ? `My main skills are ${stack}.` : '',
     'How I work: we agree on the goal first, you get regular updates, and you end up with something you can use.',
     close,
   ].filter(Boolean).join('\n\n')
 
   const platform = [
     `${role}${withYears}${forWhom}.`,
-    outcome ? `What you get: help to ${outcome}.` : '',
+    outcome ? `I help you ${outcome}.` : '',
     skills.length ? `Skills: ${skills.join(', ')}.` : '',
     'Working together: a short call, a written scope, then steady updates until it is done.',
   ].filter(Boolean).join('\n')
