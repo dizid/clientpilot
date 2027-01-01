@@ -4,6 +4,7 @@ import { useContentStore } from '@/stores/content'
 const content = useContentStore()
 
 const tabs = [
+  { type: 'ship_post', icon: 'fa-solid fa-rocket', label: 'Ship-to-Post', shortLabel: 'Ship-to-Post' },
   { type: 'linkedin_posts', icon: 'fa-brands fa-linkedin', label: 'LinkedIn Posts', shortLabel: 'LinkedIn' },
   { type: 'outreach_templates', icon: 'fa-solid fa-envelope-open-text', label: 'Outreach', shortLabel: 'Outreach' },
   { type: 'devto_article', icon: 'fa-brands fa-dev', label: 'Dev.to Article', shortLabel: 'Dev.to' },

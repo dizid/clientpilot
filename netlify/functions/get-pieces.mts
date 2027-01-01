@@ -18,7 +18,8 @@ export default async (req: Request) => {
 
     if (type) {
       sql = `
-        SELECT p.*, t.name AS target_name, t.niche, t.platform
+        SELECT p.*, t.name AS target_name, t.niche, t.platform,
+          CASE WHEN p.type = 'ship_post' THEN g.content->>'source' END AS source
         FROM pieces p
         LEFT JOIN generations g ON p.generation_id = g.id
         LEFT JOIN targets t ON g.target_id = t.id
@@ -28,7 +29,8 @@ export default async (req: Request) => {
       params = [user.id, type]
     } else {
       sql = `
-        SELECT p.*, t.name AS target_name, t.niche, t.platform
+        SELECT p.*, t.name AS target_name, t.niche, t.platform,
+          CASE WHEN p.type = 'ship_post' THEN g.content->>'source' END AS source
         FROM pieces p
         LEFT JOIN generations g ON p.generation_id = g.id
         LEFT JOIN targets t ON g.target_id = t.id

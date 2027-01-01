@@ -2,6 +2,7 @@ import { authenticateRequest } from './lib/auth.mjs'
 import { validate, optionalString, cleanString, cleanStringArray, cleanHttpUrl } from './lib/validate.mjs'
 import { normalizeUrl, fetchPage, findSubpages, htmlToText, formatPageSection, extractSocialLinks } from './lib/web-fetch.mjs'
 import { callClaudeJson } from './lib/claude-json.mjs'
+import { parseGithubInput, parseGithubUrl, fetchGithubData, buildGithubDraft, githubSection } from './lib/github.mjs'
 import { safeError, errorStatus } from './lib/errors.mjs'
 import { checkRateLimit, RATE_LIMIT_MESSAGE } from './lib/rate-limit.mjs'
 
@@ -14,12 +15,14 @@ import { checkRateLimit, RATE_LIMIT_MESSAGE } from './lib/rate-limit.mjs'
  * sanitize to the same limits save-profile enforces → return a DRAFT.
  * Nothing is saved here; the user reviews and saves via /save-profile.
  *
+ * Only GitHub given (username, repo or github.com address in either field)? Then
+ * the draft is built straight from GitHub's public data, without the AI call:
+ * ready in a few seconds (T-1229).
+ *
  * Synchronous function: everything must finish well inside Netlify's 26s
  * limit, so every network step has its own timeout and Claude gets whatever
  * budget is left (TOTAL_BUDGET_MS).
  */
-
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN // optional — raises GitHub API rate limit
 
 const TOTAL_BUDGET_MS = 23_000
 const MAIN_PAGE_TIMEOUT_MS = 6_000
@@ -74,7 +77,7 @@ export default async (req: Request) => {
       return Response.json({ error: validationError }, { status: 400 })
     }
 
-    const rawUrl = typeof body.url === 'string' ? body.url.trim() : ''
+    let rawUrl = typeof body.url === 'string' ? body.url.trim() : ''
     const githubInput = typeof body.github === 'string' ? body.github.trim() : ''
     const pastedText = typeof body.text === 'string' ? body.text.trim() : ''
 
@@ -92,9 +95,16 @@ export default async (req: Request) => {
     const foundLinks: Record<string, string> = {}
     const warnings: string[] = []
 
-    let githubUser = parseGithubUsername(githubInput)
-    if (githubInput && !githubUser) {
+    let githubRef = parseGithubInput(githubInput)
+    if (githubInput && !githubRef) {
       warnings.push('That GitHub username looks invalid — skipped it.')
+    }
+
+    // The main box takes GitHub too: a github.com address, or a bare username (a website has a dot)
+    const githubFromUrl = parseGithubUrl(rawUrl) ?? (rawUrl.includes('.') ? null : parseGithubInput(rawUrl))
+    if (githubFromUrl) {
+      githubRef ??= githubFromUrl
+      rawUrl = ''
     }
 
     if (rawUrl) {
@@ -113,7 +123,7 @@ export default async (req: Request) => {
         if (!foundLinks.website) foundLinks.website = siteUrl.origin
 
         // Portfolio links to a GitHub profile? Use it — also rescues JS-only sites.
-        if (!githubUser && foundLinks.github) githubUser = parseGithubUsername(foundLinks.github)
+        if (!githubRef && foundLinks.github) githubRef = parseGithubUrl(foundLinks.github)
 
         const subpageUrls = findSubpages(mainPage.html, new URL(mainPage.finalUrl), SUBPAGE_PATTERN, MAX_SUBPAGES)
         const subpages = await Promise.all(subpageUrls.map(u => fetchPage(u, SUBPAGE_TIMEOUT_MS)))
@@ -130,14 +140,38 @@ export default async (req: Request) => {
       }
     }
 
-    if (githubUser) {
-      const gh = await fetchGithub(githubUser)
-      if (gh) {
-        sections.push(gh)
-        sources.push(`github.com/${githubUser}`)
-        foundLinks.github = `https://github.com/${githubUser}`
+    if (githubRef) {
+      const name = githubRef.repo ? `${githubRef.owner}/${githubRef.repo}` : githubRef.owner
+      const github = await fetchGithubData(githubRef)
+      if (github.ok) {
+        const draft = buildGithubDraft(github.data)
+        sources.push(`github.com/${github.data.repoMissing ? githubRef.owner : name}`)
+        if (github.data.repoMissing) {
+          warnings.push(`We couldn't open the repository "${name}" (private or renamed?), so we used the other public ones.`)
+        }
+
+        // Nothing but GitHub: no AI needed, the draft is ready
+        if (sections.length === 0 && !pastedText) {
+          if (github.data.top.length === 0) {
+            warnings.push('We found no public projects on this GitHub account. Add a website or paste your CV for a better start.')
+          }
+          return Response.json({ profile: sanitizeProfile(draft.profile, draft.links), sources, warnings })
+        }
+
+        sections.push(githubSection(github.data))
+        Object.assign(foundLinks, { ...draft.links, ...foundLinks, github: draft.links.github })
+      } else if (github.reason === 'not_found') {
+        warnings.push(`We couldn't find "${githubRef.owner}" on GitHub. Check the spelling.`)
       } else {
-        warnings.push(`We couldn't read GitHub profile "${githubUser}".`)
+        // GitHub's API is over its limit or down: the public page still has names and descriptions
+        const page = await fetchPage(new URL(`https://github.com/${name}`), SUBPAGE_TIMEOUT_MS)
+        if (page) {
+          sections.push(formatPageSection(page.finalUrl, page.html))
+          sources.push(`github.com/${name}`)
+          foundLinks.github = `https://github.com/${githubRef.owner}`
+        } else {
+          warnings.push('GitHub is not answering right now. Try again in a few minutes, or use a website or pasted text.')
+        }
       }
     }
 
@@ -160,55 +194,6 @@ export default async (req: Request) => {
     return Response.json({ profile, sources, warnings })
   } catch (e: unknown) {
     return Response.json({ error: safeError(e, 'Import failed — please try again or fill in the form manually.') }, { status: errorStatus(e) })
-  }
-}
-
-// ─── GitHub ──────────────────────────────────────────────────────────────────
-
-function parseGithubUsername(input: string): string | null {
-  const cleaned = input.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?github\.com\//i, '').split(/[/?#]/)[0]
-  return /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(cleaned) ? cleaned : null
-}
-
-async function fetchGithub(username: string): Promise<string | null> {
-  const headers: Record<string, string> = {
-    'Accept': 'application/vnd.github+json',
-    'User-Agent': 'ClientPilot'
-  }
-  if (GITHUB_TOKEN) headers.Authorization = `Bearer ${GITHUB_TOKEN}`
-
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), SUBPAGE_TIMEOUT_MS)
-  try {
-    const [userRes, reposRes] = await Promise.all([
-      fetch(`https://api.github.com/users/${username}`, { headers, signal: controller.signal }),
-      fetch(`https://api.github.com/users/${username}/repos?sort=pushed&per_page=30`, { headers, signal: controller.signal })
-    ])
-    if (!userRes.ok) return null
-
-    const u = await userRes.json() as Record<string, unknown>
-    const repos = reposRes.ok ? await reposRes.json() as Array<Record<string, unknown>> : []
-
-    const lines = [
-      `=== GITHUB: ${username} ===`,
-      `Name: ${u.name ?? ''}`,
-      `Bio: ${u.bio ?? ''}`,
-      `Company: ${u.company ?? ''}`,
-      `Location: ${u.location ?? ''}`,
-      `Blog/website: ${u.blog ?? ''}`,
-      `Account created: ${u.created_at ?? ''}`,
-      `Public repos: ${u.public_repos ?? ''}`,
-      'Repositories (most recently pushed, forks excluded):'
-    ]
-    for (const r of repos.filter(r => !r.fork).slice(0, 20)) {
-      const topics = Array.isArray(r.topics) ? (r.topics as string[]).join(', ') : ''
-      lines.push(`- ${r.name} | ${r.description ?? 'no description'} | lang: ${r.language ?? '?'} | stars: ${r.stargazers_count ?? 0} | homepage: ${r.homepage ?? ''} | topics: ${topics}`)
-    }
-    return lines.join('\n')
-  } catch {
-    return null
-  } finally {
-    clearTimeout(timer)
   }
 }
 
