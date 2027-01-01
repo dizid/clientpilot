@@ -30,6 +30,9 @@ Posts live in code, no database: one file per post in `src/content/posts/<slug>.
 - Footer link "Blog" on the landing page; every post ends with a ClientPilot box (`src/components/BlogCta.vue`: "Start free" to `/login`, prices to `/#pricing`), and posts of 800+ words also get it at the section heading nearest the middle (`src/content/split-post.ts`). Clicks send `cta_click` with `source: blog_<slug>`, `placement` (mid/end) and `target` (start_free/pricing) (T-1092).
 - "Related guides" box under each post (T-0636, Nov 21): a post's `related` field lists up to 3 hand-picked slugs (`relatedPostsFor()` in `src/content/posts/index.ts`; without it the newest other posts show). The prerender stops the build on an unknown slug, a duplicate, the post itself or more than 3. Give a new post a `related` list and add it to 1-2 older posts' lists, so no guide is left without links from other guides.
 
+## Free headline and bio generator (T-1280)
+`/free-headline-generator` (`src/views/HeadlineGeneratorView.vue`, text logic in `src/lib/headline-bio.ts`): public, prerendered, no AI and no server call on purpose (no anonymous credit burn). Templates may only use what the visitor typed, never invented results or numbers. Prices in the box on that page must match the pricing cards.
+
 ## Database Schema
 
 All IDs are UUID (`gen_random_uuid()`). Tables:

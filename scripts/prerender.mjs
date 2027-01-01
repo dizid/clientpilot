@@ -45,8 +45,29 @@ function landingFaqJsonLd(faqs) {
 // Public pages to prerender. `head` replaces the landing page's title, description,
 // canonical and share tags (keep the titles in sync with the views' document.title).
 // `jsonLd` adds structured data without touching the other head tags.
+const TOOL_TITLE = 'Free headline and bio generator | ClientPilot'
+const TOOL_DESCRIPTION = 'Free headline and bio generator for freelancers: headline ideas and three bios for LinkedIn, X and freelance platforms. No account, no AI, stays in your browser.'
+
 const PAGES = [
   { path: '/', file: 'index.html', jsonLd: landingFaqJsonLd(LANDING_FAQS) },
+  {
+    path: '/free-headline-generator',
+    file: 'free-headline-generator.html',
+    head: {
+      title: TOOL_TITLE,
+      description: TOOL_DESCRIPTION,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'Free headline and bio generator',
+        description: TOOL_DESCRIPTION,
+        url: `${SITE_URL}/free-headline-generator`,
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web',
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      },
+    },
+  },
   {
     path: '/privacy',
     file: 'privacy.html',
@@ -162,7 +183,7 @@ function blogIndexJsonLd(posts) {
 // checkSitemap() throws on malformed XML (T-1077); the returned URLs must cover every
 // public page and post.
 const sitemapUrls = new Set(checkSitemap(await readFile(join(root, 'public', 'sitemap.xml'), 'utf8'), SITE_URL))
-for (const path of ['/', '/privacy', '/terms', '/blog']) {
+for (const path of ['/', '/privacy', '/terms', '/blog', '/free-headline-generator']) {
   if (!sitemapUrls.has(path === '/' ? `${SITE_URL}/` : `${SITE_URL}${path}`)) {
     throw new Error(`prerender: ${path} is missing from public/sitemap.xml`)
   }
