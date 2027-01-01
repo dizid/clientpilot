@@ -85,9 +85,9 @@ export default async (req: Request) => {
     const targetResult = await query(
       `SELECT t.*
        FROM generations g
-       LEFT JOIN targets t ON g.target_id = t.id
-       WHERE g.id = $1`,
-      [piece.generation_id]
+       LEFT JOIN targets t ON g.target_id = t.id AND t.user_id = g.user_id
+       WHERE g.id = $1 AND g.user_id = $2`,
+      [piece.generation_id, user_id]
     )
     const target = (targetResult.rows[0]?.id ? targetResult.rows[0] : null) as TargetRow | null
 
@@ -164,7 +164,7 @@ Rewrite this single piece. Keep the same format and approximate length. Return O
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : 'Unknown error'
     console.error('Background regenerate failed', msg, e)
-    await markFailed(piece_id, msg.slice(0, 500))
+    await markFailed(piece_id, 'Regeneration failed. Please try again.')
     return Response.json({ ok: false })
   }
 }

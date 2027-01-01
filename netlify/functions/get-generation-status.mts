@@ -2,6 +2,7 @@ import { authenticateRequest } from './lib/auth.mjs'
 import { query } from './lib/db.mjs'
 import { requireUUID, validate } from './lib/validate.mjs'
 import { safeError, errorStatus } from './lib/errors.mjs'
+import { failGeneration } from './lib/generation-failure.mjs'
 
 /**
  * Polling endpoint for async generation.
@@ -73,16 +74,8 @@ export default async (req: Request) => {
       const ageMs = Date.now() - new Date(gen.created_at).getTime()
       const STALE_THRESHOLD_MS = 15 * 60 * 1000 // 15 min — matches Netlify bg function ceiling
       if (ageMs > STALE_THRESHOLD_MS) {
-        // Mark as failed so subsequent polls don't keep waiting
-        await query(
-          `UPDATE generations SET status = 'failed', error = 'Generation timed out', completed_at = NOW() WHERE id = $1`,
-          [gen.id]
-        )
-        // Refund the free-tier credit
-        await query(
-          'UPDATE users SET generations_used = GREATEST(generations_used - 1, 0), updated_at = NOW() WHERE id = $1 AND COALESCE(plan, \'free\') = \'free\'',
-          [user.id]
-        )
+        // Mark as failed so subsequent polls don't keep waiting; gives the free credit back once
+        await failGeneration(gen.id, user.id, 'Generation timed out')
         return Response.json({ status: 'failed', error: 'Generation timed out. Please try again.' })
       }
       return Response.json({ status: gen.status })

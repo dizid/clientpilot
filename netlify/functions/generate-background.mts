@@ -1,6 +1,7 @@
 import { query, withTransaction } from './lib/db.mjs'
 import { buildProfileContext, PROMPTS, Profile, MAX_TOKENS_BY_TYPE, outreachForCompanyPrompt } from './lib/prompts.mjs'
 import { parsePieces } from './lib/parse-pieces.mjs'
+import { failGeneration, GENERATION_FAILED_MESSAGE } from './lib/generation-failure.mjs'
 
 /**
  * Background worker for content generation.
@@ -49,11 +50,13 @@ export default async (req: Request) => {
   const { generation_id, user_id, user_name, type, target_id } = body
 
   try {
-    // Mark as running (from queued)
-    await query(
-      "UPDATE generations SET status = 'running' WHERE id = $1 AND status = 'queued'",
-      [generation_id]
+    // Mark as running (from queued). Not queued any more = already handled by an earlier
+    // delivery of this same job (Netlify may retry): no second AI call.
+    const started = await query(
+      "UPDATE generations SET status = 'running' WHERE id = $1 AND user_id = $2 AND status = 'queued' RETURNING id",
+      [generation_id, user_id]
     )
+    if (started.rows.length === 0) return Response.json({ ok: false, reason: 'not_queued' })
 
     // Fetch profile
     const profileResult = await query(
@@ -163,24 +166,14 @@ export default async (req: Request) => {
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : 'Unknown error'
     console.error('Background generate failed', msg, e)
-    await markFailed(generation_id, user_id, msg.slice(0, 500))
+    await markFailed(generation_id, user_id, GENERATION_FAILED_MESSAGE)
     return Response.json({ ok: false })
   }
 }
 
-async function markFailed(generationId: string, userId: string, reason: string): Promise<void> {
+async function markFailed(generationId: string, userId: string, message: string): Promise<void> {
   try {
-    await query(
-      `UPDATE generations
-       SET status = 'failed', error = $1, completed_at = NOW()
-       WHERE id = $2 AND status IN ('queued', 'running')`,
-      [reason, generationId]
-    )
-    // Give the free-tier credit back — counter was incremented at enqueue time
-    await query(
-      'UPDATE users SET generations_used = GREATEST(generations_used - 1, 0), updated_at = NOW() WHERE id = $1 AND COALESCE(plan, \'free\') = \'free\'',
-      [userId]
-    )
+    await failGeneration(generationId, userId, message)
   } catch (e) {
     console.error('Failed to mark generation as failed', e)
   }

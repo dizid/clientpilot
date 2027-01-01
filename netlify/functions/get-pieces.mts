@@ -21,7 +21,7 @@ export default async (req: Request) => {
         SELECT p.*, t.name AS target_name, t.niche, t.platform
         FROM pieces p
         LEFT JOIN generations g ON p.generation_id = g.id
-        LEFT JOIN targets t ON g.target_id = t.id
+        LEFT JOIN targets t ON g.target_id = t.id AND t.user_id = p.user_id
         WHERE p.user_id = $1 AND p.type = $2
         ORDER BY p.type, p.created_at DESC
       `
@@ -31,7 +31,7 @@ export default async (req: Request) => {
         SELECT p.*, t.name AS target_name, t.niche, t.platform
         FROM pieces p
         LEFT JOIN generations g ON p.generation_id = g.id
-        LEFT JOIN targets t ON g.target_id = t.id
+        LEFT JOIN targets t ON g.target_id = t.id AND t.user_id = p.user_id
         WHERE p.user_id = $1
         ORDER BY p.type, p.created_at DESC
       `

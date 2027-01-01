@@ -5,6 +5,7 @@ import { validate, requireString } from './lib/validate.mjs'
 import { safeError, errorStatus } from './lib/errors.mjs'
 import { planForPrice, hasOtherLiveProSubscription } from './lib/plans.mjs'
 import { checkoutReturnOrigin } from './lib/return-origin.mjs'
+import { checkRateLimit, RATE_LIMIT_MESSAGE } from './lib/rate-limit.mjs'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
@@ -44,6 +45,10 @@ export default async (req: Request) => {
         { error: `You already have ClientPilot ${user.plan === 'lifetime' ? 'Lifetime' : 'Pro'}`, alreadyPro: true },
         { status: 409 }
       )
+    }
+
+    if (!(await checkRateLimit(user.id, 'checkout'))) {
+      return Response.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 })
     }
 
     // Get or create Stripe customer

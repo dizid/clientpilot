@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
-const router = useRouter()
 const route = useRoute()
 const mobileOpen = ref(false)
 const menuToggle = ref<HTMLButtonElement | null>(null)
@@ -36,7 +35,9 @@ onUnmounted(() => window.removeEventListener('popstate', closeMenuOnHistory))
 
 async function handleLogout() {
   await auth.logout()
-  router.push('/')
+  // A full page load, not router.push: it also drops the profile and content still in
+  // memory, so the next account on this computer never sees them.
+  window.location.assign('/')
 }
 
 const navLinks = [

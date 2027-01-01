@@ -2,6 +2,7 @@ import { authenticateRequest } from './lib/auth.mjs'
 import { query } from './lib/db.mjs'
 import { validate, requireString, optionalString } from './lib/validate.mjs'
 import { safeError, errorStatus } from './lib/errors.mjs'
+import { checkRateLimit, RATE_LIMIT_MESSAGE } from './lib/rate-limit.mjs'
 
 interface SaveTargetBody {
   name: string
@@ -31,6 +32,10 @@ export default async (req: Request) => {
 
     if (validationError) {
       return Response.json({ error: validationError }, { status: 400 })
+    }
+
+    if (!(await checkRateLimit(user.id, 'save_target'))) {
+      return Response.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 })
     }
 
     const result = await query(
