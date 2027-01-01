@@ -4,6 +4,10 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { track } from '@/lib/analytics'
 import ShareBar from '@/components/ShareBar.vue'
+import HeroArt from '@/components/landing/HeroArt.vue'
+import StepArt from '@/components/landing/StepArt.vue'
+import PlanArt from '@/components/landing/PlanArt.vue'
+import '@/components/landing/warm.css'
 import { savePendingImportUrl } from '@/lib/pending-import'
 import { LANDING_FAQS, type LandingFaq } from '@/content/landing-faqs'
 import { LANDING_GUIDES } from '@/content/landing-guides'
@@ -113,9 +117,16 @@ const features = [
 ]
 
 const steps = [
-  { num: '1', title: 'Enter Your Profile', desc: 'Skills, projects, stack, and links. Takes 5 minutes.' },
-  { num: '2', title: 'AI Generates Everything', desc: 'LinkedIn posts, articles, templates, profiles — all tailored to you.' },
-  { num: '3', title: 'Copy, Paste, Deploy', desc: 'Publish to LinkedIn, Dev.to, freelance platforms. Start getting clients.' },
+  { num: '1', title: 'Show us your work', desc: 'Paste your portfolio or GitHub link, or fill in a few fields. About 5 minutes.' },
+  { num: '2', title: 'We write the drafts', desc: 'LinkedIn posts, an article, outreach templates and profile text, all about you.' },
+  { num: '3', title: 'You make it yours', desc: 'Read, tweak, copy and publish wherever you like. Nothing is ever posted or sent for you.' },
+]
+
+// "How paying works" under the plans (matches create-checkout and the terms)
+const paySteps = [
+  { icon: 'fa-brands fa-google', title: '1. Sign in', desc: 'Pick a paid plan and sign in with your Google account.' },
+  { icon: 'fa-solid fa-lock', title: '2. Pay safely', desc: 'You pay in US dollars on the secure checkout page of Stripe.' },
+  { icon: 'fa-solid fa-envelope', title: '3. Cancel or refund', desc: 'Email dev@dizid.com to cancel Pro. For a full refund, email within 7 days of a payment.' },
 ]
 
 // FAQ accordion state (questions and answers live in src/content/landing-faqs.ts,
@@ -132,7 +143,7 @@ function toggleFaq(index: number) {
 </script>
 
 <template>
-  <div class="min-h-screen">
+  <div class="warm min-h-screen">
 
     <!-- ─── Nav ─────────────────────────────────────────────── -->
     <nav class="fixed top-0 inset-x-0 z-50 border-b border-border bg-bg/80 backdrop-blur-lg">
@@ -148,7 +159,7 @@ function toggleFaq(index: number) {
             @click="getStarted('nav')"
             class="px-4 py-2 text-sm font-semibold bg-brand hover:bg-brand-dark text-white rounded-lg cursor-pointer border-0 transition"
           >
-            {{ auth.isLoggedIn ? 'Dashboard' : 'Get Started Free' }}
+            {{ auth.isLoggedIn ? 'Dashboard' : 'Try it free' }}
           </button>
         </div>
       </div>
@@ -161,20 +172,21 @@ function toggleFaq(index: number) {
       <!-- Background glow -->
       <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-brand/5 rounded-full blur-[120px] pointer-events-none"></div>
 
-      <div class="relative max-w-4xl mx-auto" style="animation: rise-up 0.8s ease both">
+      <div class="relative max-w-6xl mx-auto grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-10 items-center" style="animation: rise-up 0.8s ease both">
+      <div class="min-w-0">
         <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-brand/10 border border-brand/20 rounded-full text-brand-light text-sm font-medium mb-8">
-          <i class="fa-solid fa-sparkles"></i>
-          AI-powered client acquisition for freelance devs
+          <i class="fa-solid fa-hand-sparkles"></i>
+          A friendly writing helper for freelance developers
         </div>
 
-        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight mb-6">
-          Stop Staring at a Blank Post&nbsp;Box.<br />
-          <span class="text-gradient">Your Portfolio Is the Brief.</span>
+        <h1 class="text-3xl min-[360px]:text-4xl sm:text-5xl lg:text-[2.75rem] font-extrabold leading-tight text-balance mb-6">
+          No more staring at a blank post&nbsp;box.<br />
+          <span class="text-gradient">Your work already says plenty.</span>
         </h1>
 
         <p class="text-lg sm:text-xl text-text-2 max-w-2xl mx-auto mb-8 leading-relaxed">
-          ClientPilot writes your LinkedIn posts, outreach templates and profile copy
-          from the work you've already done.
+          ClientPilot turns the projects you've already built into LinkedIn posts, outreach
+          templates and profile copy, so telling clients about your work gets much easier.
         </p>
 
         <form @submit.prevent="startWithUrl" class="max-w-xl mx-auto mb-4 flex flex-col sm:flex-row gap-3">
@@ -198,16 +210,20 @@ function toggleFaq(index: number) {
           </button>
         </form>
 
-        <p class="text-sm text-text-3 mb-12">
-          Free, no credit card ·
-          <button type="button" @click="getStarted('hero_no_portfolio')" class="text-brand-light hover:underline bg-transparent border-0 px-0 py-1 -my-1 cursor-pointer text-sm">No portfolio? Start anyway</button>
+        <p class="text-sm text-text-2 mb-2 font-semibold">
+          First generation free, no card needed. After that $9 a month or $69 once.
+        </p>
+        <p class="text-sm text-text-3 mb-8">
+          <button type="button" @click="getStarted('hero_no_portfolio')" class="text-brand-light hover:underline bg-transparent border-0 px-0 py-1 -my-1 cursor-pointer text-sm">No portfolio? No worries, start anyway</button>
           ·
-          <a href="#demo" class="text-brand-light hover:underline no-underline">See it in action</a>
+          <a href="#demo" class="text-brand-light hover:underline no-underline">See an example</a>
         </p>
 
         <p class="text-sm text-text-3">
           Built by a dev who shipped 20+ products and landed freelance clients with this exact system.
         </p>
+      </div>
+      <HeroArt class="w-full max-w-xs sm:max-w-sm lg:max-w-md h-auto mx-auto" />
       </div>
     </section>
 
@@ -216,17 +232,17 @@ function toggleFaq(index: number) {
       <div class="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-10 text-sm text-text-3">
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-gift text-brand-light/60 text-base"></i>
-          <span>1 free generation, no card needed</span>
+          <span>Try it once for free, no card</span>
         </div>
         <div class="hidden sm:block w-px h-4 bg-border-2"></div>
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-layer-group text-brand-light/60 text-base"></i>
-          <span>6 content types generated in one click</span>
+          <span>6 kinds of drafts in one click</span>
         </div>
         <div class="hidden sm:block w-px h-4 bg-border-2"></div>
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-pen-to-square text-brand-light/60 text-base"></i>
-          <span>Every piece editable, one click to copy</span>
+          <span>Change any word, copy with one click</span>
         </div>
       </div>
     </section>
@@ -234,21 +250,13 @@ function toggleFaq(index: number) {
     <!-- ─── How It Works ─────────────────────────────────────── -->
     <section class="py-20 px-4 sm:px-6 border-b border-border">
       <div class="max-w-4xl mx-auto text-center mb-16">
-        <h2 class="text-3xl font-bold mb-4">From Profile to Clients in 3 Steps</h2>
-        <p class="text-text-2">5 minutes to set up. AI does the rest.</p>
+        <h2 class="text-3xl font-bold mb-4">From your work to ready words in 3 steps</h2>
+        <p class="text-text-2">A few minutes from you, and the blank page is gone.</p>
       </div>
 
       <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 relative">
-        <!-- Connecting line (desktop only) -->
-        <div class="hidden md:block absolute top-6 left-[calc(16.67%+1.5rem)] right-[calc(16.67%+1.5rem)] h-px bg-gradient-to-r from-brand/20 via-brand/40 to-brand/20 pointer-events-none"></div>
-
-        <div v-for="step in steps" :key="step.num" class="text-center relative">
-          <div
-            class="w-12 h-12 rounded-full border-2 border-brand/30 bg-brand/10 text-brand-light font-bold text-lg flex items-center justify-center mx-auto mb-4"
-            style="animation: pulse-glow 3s ease-in-out infinite"
-          >
-            {{ step.num }}
-          </div>
+        <div v-for="step in steps" :key="step.num" class="text-center">
+          <StepArt :step="step.num" class="w-24 h-24 mx-auto mb-4" />
           <h3 class="text-lg font-semibold mb-2">{{ step.title }}</h3>
           <p class="text-sm text-text-2">{{ step.desc }}</p>
         </div>
@@ -263,10 +271,10 @@ function toggleFaq(index: number) {
         <div class="text-center mb-12">
           <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-accent/10 border border-accent/20 rounded-full text-accent-light text-sm font-medium mb-4">
             <i class="fa-solid fa-wand-magic-sparkles"></i>
-            See It In Action
+            An example
           </div>
-          <h2 class="text-3xl font-bold mb-4">Input Profile. Get Client-Ready Content.</h2>
-          <p class="text-text-2">This is what ClientPilot produces from a few paragraphs about your work.</p>
+          <h2 class="text-3xl font-bold mb-4">A few lines in, friendly drafts out</h2>
+          <p class="text-text-2">Meet Jordan, our made-up developer. Here is the kind of thing ClientPilot writes for them.</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
@@ -339,10 +347,7 @@ function toggleFaq(index: number) {
                   I just helped a fintech startup cut their reporting time by 80%.<br />
                   <span class="text-text-2">Here's the architecture decision that made it possible — and why most devs skip it...</span>
                 </p>
-                <div class="mt-3 flex gap-3 text-xs text-text-3">
-                  <span><i class="fa-regular fa-thumbs-up mr-1"></i>142</span>
-                  <span><i class="fa-regular fa-comment mr-1"></i>31</span>
-                </div>
+                <p class="mt-3 text-xs text-text-3">A draft, yours to change.</p>
               </div>
 
               <!-- Outreach snippet -->
@@ -376,7 +381,7 @@ function toggleFaq(index: number) {
             class="px-7 py-3.5 text-sm font-bold bg-brand hover:bg-brand-dark text-white rounded-xl cursor-pointer border-0 transition shadow-lg shadow-brand/20"
           >
             <i class="fa-solid fa-bolt mr-2"></i>
-            Generate Mine Now — It's Free
+            Write mine, the first one is free
           </button>
         </div>
       </div>
@@ -385,8 +390,8 @@ function toggleFaq(index: number) {
     <!-- ─── Features ─────────────────────────────────────────── -->
     <section id="features" class="-scroll-mt-18 py-20 px-4 sm:px-6 border-b border-border">
       <div class="max-w-5xl mx-auto text-center mb-16">
-        <h2 class="text-3xl font-bold mb-4">Everything You Need to Land Clients</h2>
-        <p class="text-text-2">One profile generates all of this — tailored to your skills, projects, and market.</p>
+        <h2 class="text-3xl font-bold mb-4">Everything to help you say hello to clients</h2>
+        <p class="text-text-2">One profile gives you all of this, written around your skills, projects and market.</p>
       </div>
 
       <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -409,7 +414,7 @@ function toggleFaq(index: number) {
           <!-- Mock preview -->
           <div class="bg-surface-2 rounded-lg p-3 border border-border mt-auto">
             <div v-if="feature.badge" class="mb-2">
-              <span class="px-2 py-0.5 bg-brand/15 text-indigo-300 text-xs rounded font-medium">
+              <span class="px-2 py-0.5 bg-brand/15 text-brand-light text-xs rounded font-medium">
                 {{ feature.badge }}
               </span>
             </div>
@@ -431,41 +436,43 @@ function toggleFaq(index: number) {
     <!-- ─── Pricing ───────────────────────────────────────────── -->
     <section id="pricing" class="-scroll-mt-18 py-20 px-4 sm:px-6 border-b border-border bg-surface/20">
       <div class="max-w-4xl mx-auto text-center mb-16">
-        <h2 class="text-3xl font-bold mb-4">Simple Pricing for Indie Devs</h2>
-        <p class="text-text-2">Start free. Upgrade when you're ready.</p>
+        <h2 class="text-3xl font-bold mb-4">Fair and simple pricing</h2>
+        <p class="text-text-2">Try it free first. Pay only if it helps you.</p>
       </div>
 
       <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
 
         <!-- Free -->
         <div class="bg-surface border border-border rounded-2xl p-8 flex flex-col">
+          <PlanArt plan="free" class="w-16 h-16 mb-4" />
           <h3 class="text-lg font-semibold mb-1">Free</h3>
-          <p class="text-text-3 text-sm mb-6">See what ClientPilot can do</p>
+          <p class="text-text-3 text-sm mb-6">Have a look around, no card needed</p>
           <div class="text-4xl font-bold mb-6">$0</div>
           <ul class="space-y-3 text-sm text-text-2 mb-8 flex-1">
             <li class="flex items-start gap-2"><i class="fa-solid fa-check text-success mt-0.5 shrink-0"></i> 1 free generation</li>
-            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-success mt-0.5 shrink-0"></i> See all content types</li>
+            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-success mt-0.5 shrink-0"></i> See all 6 kinds of drafts</li>
             <li class="flex items-start gap-2"><i class="fa-solid fa-xmark text-text-3 mt-0.5 shrink-0"></i> <span class="text-text-3">Regenerate pieces with your feedback</span></li>
           </ul>
           <button
             @click="getStarted('pricing_free')"
             class="w-full py-3 text-sm font-semibold bg-surface-2 hover:bg-surface-3 text-text rounded-lg cursor-pointer border-0 transition"
           >
-            Get Started
+            Try it free
           </button>
         </div>
 
         <!-- Pro -->
         <div class="bg-surface border-2 border-brand rounded-2xl p-8 relative flex flex-col shadow-xl shadow-brand/10">
           <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-brand text-white text-xs font-bold rounded-full whitespace-nowrap">
-            MOST POPULAR
+            MONTHLY
           </div>
+          <PlanArt plan="pro" class="w-16 h-16 mb-4" />
           <h3 class="text-lg font-semibold mb-1">Pro</h3>
-          <p class="text-text-3 text-sm mb-6">Unlimited client acquisition</p>
+          <p class="text-text-3 text-sm mb-6">For when you want to keep going</p>
           <div class="text-4xl font-bold mb-1">$9<span class="text-lg text-text-3 font-normal">/mo</span></div>
-          <p class="text-xs text-text-3 mb-6">Cancel anytime</p>
+          <p class="text-xs text-text-3 mb-6">Per month, cancel anytime</p>
           <ul class="space-y-3 text-sm text-text-2 mb-8 flex-1">
-            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-success mt-0.5 shrink-0"></i> Unlimited generations</li>
+            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-success mt-0.5 shrink-0"></i> Unlimited generations (fair use)</li>
             <li class="flex items-start gap-2"><i class="fa-solid fa-check text-success mt-0.5 shrink-0"></i> All content types</li>
             <li class="flex items-start gap-2"><i class="fa-solid fa-check text-success mt-0.5 shrink-0"></i> Regenerate any piece with your feedback</li>
           </ul>
@@ -482,10 +489,11 @@ function toggleFaq(index: number) {
           <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-accent text-black text-xs font-bold rounded-full whitespace-nowrap">
             BEST VALUE
           </div>
+          <PlanArt plan="lifetime" class="w-16 h-16 mb-4" />
           <h3 class="text-lg font-semibold mb-1">Lifetime</h3>
-          <p class="text-text-3 text-sm mb-6">Pay once, use forever</p>
+          <p class="text-text-3 text-sm mb-6">Pay once and you're done</p>
           <div class="text-4xl font-bold mb-1">$69</div>
-          <p class="text-xs text-text-3 mb-6">One-time payment</p>
+          <p class="text-xs text-text-3 mb-6">Once, for as long as we run ClientPilot</p>
           <ul class="space-y-3 text-sm text-text-2 mb-8 flex-1">
             <li class="flex items-start gap-2"><i class="fa-solid fa-check text-success mt-0.5 shrink-0"></i> Everything in Pro</li>
             <li class="flex items-start gap-2"><i class="fa-solid fa-check text-success mt-0.5 shrink-0"></i> Lifetime updates</li>
@@ -501,14 +509,25 @@ function toggleFaq(index: number) {
         </div>
 
       </div>
+
+      <div class="max-w-4xl mx-auto mt-10 bg-surface-2 border border-border rounded-2xl p-6 sm:p-8">
+        <h3 class="text-lg font-semibold mb-5 text-center">How paying works</h3>
+        <ol class="grid grid-cols-1 md:grid-cols-3 gap-6 list-none p-0 m-0">
+          <li v-for="item in paySteps" :key="item.title" class="text-center">
+            <i :class="item.icon" class="text-brand-light text-xl" aria-hidden="true"></i>
+            <p class="text-sm font-semibold mt-2 mb-1">{{ item.title }}</p>
+            <p class="text-sm text-text-2">{{ item.desc }}</p>
+          </li>
+        </ol>
+      </div>
     </section>
 
     <!-- ─── FAQ ──────────────────────────────────────────────── -->
     <section class="py-20 px-4 sm:px-6 border-b border-border">
       <div class="max-w-2xl mx-auto">
         <div class="text-center mb-12">
-          <h2 class="text-3xl font-bold mb-4">Frequently Asked Questions</h2>
-          <p class="text-text-2">Everything you need to know before signing up.</p>
+          <h2 class="text-3xl font-bold mb-4">Good questions</h2>
+          <p class="text-text-2">Still wondering about something? Email <a href="mailto:dev@dizid.com" class="text-brand-light underline underline-offset-2">dev@dizid.com</a>, we are happy to help.</p>
         </div>
 
         <div class="space-y-3">
@@ -566,20 +585,20 @@ function toggleFaq(index: number) {
       <div class="relative max-w-2xl mx-auto">
         <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-success/10 border border-success/20 rounded-full text-success-light text-sm font-medium mb-6">
           <i class="fa-solid fa-circle-check"></i>
-          Free to start — no credit card required
+          Free to try, no card needed
         </div>
         <h2 class="text-3xl sm:text-4xl font-extrabold mb-4">
-          Your Next Client Is One Profile Away
+          Your next client might be one friendly hello away
         </h2>
         <p class="text-text-2 mb-10 text-lg">
-          5 minutes to set up. AI generates everything. You just publish and wait for DMs.
+          About 5 minutes to set up. Then you have drafts ready to read, tweak and share.
         </p>
         <button
           @click="getStarted('final_cta')"
           class="btn-glow px-10 py-4 text-base font-bold bg-brand hover:bg-brand-dark text-white rounded-xl cursor-pointer border-0 transition shadow-xl shadow-brand/25"
         >
           <i class="fa-solid fa-rocket mr-2"></i>
-          Get Started Free
+          Try it free
         </button>
 
         <!-- Share bar (share-bar--001); neutral text from the DeepSeek
@@ -628,8 +647,8 @@ function toggleFaq(index: number) {
 
         <div class="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-text-3">
           <p>
-            Built by <a href="https://dizid.com" target="_blank" class="text-brand-light hover:text-brand-light no-underline">Dizid</a>
-            &mdash; Web development that ships.
+            Built by <a href="https://dizid.com" target="_blank" class="text-brand-light underline underline-offset-2">Dizid</a>
+            &mdash; made with care for freelancers.
           </p>
           <div class="flex items-center gap-2 px-3 py-1.5 bg-surface-2 rounded-full border border-border">
             <i class="fa-solid fa-microchip text-brand-light/60 text-xs"></i>
