@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { User } from 'firebase/auth'
 import { isChunkLoadError, reloadOnce } from '@/lib/stale-chunk-reload'
+import { clearOnboardingDraft } from '@/lib/onboarding-draft'
 
 // Firebase and the API client load on first use instead of with the landing page. On phones,
 // Firebase's Google sign-in setup also downloads Google's hidden sign-in frame (~140 KB), so
@@ -67,6 +68,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function logout() {
     const { logOut } = await loadFirebase()
     await logOut()
+    clearOnboardingDraft()
     user.value = null
     plan.value = 'free'
     generationsUsed.value = 0

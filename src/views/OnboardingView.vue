@@ -2,6 +2,7 @@
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useProfileStore } from '@/stores/profile'
+import { ONBOARDING_DRAFT_KEY, clearOnboardingDraft } from '@/lib/onboarding-draft'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
 import { track } from '@/lib/analytics'
@@ -31,7 +32,7 @@ const newTech = ref('')
 const showProjectForm = ref(false)
 
 // Auto-save key
-const STORAGE_KEY = 'clientpilot_onboarding_draft'
+const STORAGE_KEY = ONBOARDING_DRAFT_KEY
 
 // Project form state
 const newProject = ref({
@@ -176,14 +177,6 @@ function loadDraft(): boolean {
     return true
   } catch {
     return false
-  }
-}
-
-function clearDraft() {
-  try {
-    localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // ignore
   }
 }
 
@@ -427,7 +420,7 @@ async function finish() {
     await profileStore.save()
     auth.markProfileSaved()
     track('onboarding_complete')
-    clearDraft()
+    clearOnboardingDraft()
     router.push({ path: '/generate', query: { welcome: '1' } })
   } catch (e) {
     saveError.value = apiErrorMessage(e, "We couldn't save your profile. Check your connection and try again.")
