@@ -147,13 +147,13 @@ export default async (req: Request) => {
         const draft = buildGithubDraft(github.data)
         sources.push(`github.com/${github.data.repoMissing ? githubRef.owner : name}`)
         if (github.data.repoMissing) {
-          warnings.push(`We couldn't open the repository "${name}" (private or renamed?), so we used the other public ones.`)
+          warnings.push(`We couldn't open the repository "${name}" (private or renamed?), so we used the account's other public repositories.`)
         }
 
         // Nothing but GitHub: no AI needed, the draft is ready
         if (sections.length === 0 && !pastedText) {
           if (github.data.top.length === 0) {
-            warnings.push('We found no public projects on this GitHub account. Add a website or paste your CV for a better start.')
+            warnings.push('We found no public projects on this GitHub account. Add a website or paste your CV for a better result.')
           }
           return Response.json({ profile: sanitizeProfile(draft.profile, draft.links), sources, warnings })
         }

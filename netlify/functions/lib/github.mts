@@ -13,7 +13,7 @@ import { cleanString, cleanHttpUrl } from './validate.mjs'
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN // optional: raises the limit of 60 API calls/hour per IP
 const API_TIMEOUT_MS = 3_000
 const README_TIMEOUT_MS = 1_200
-const MAX_README_CHARS = 20_000
+const MAX_README_BYTES = 40_000
 const TOP_PROJECTS = 3
 
 const OWNER_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/
@@ -37,6 +37,7 @@ export interface GithubRepo {
   language: string | null
   homepage: string | null
   html_url: string
+  private: boolean
   fork: boolean
   archived: boolean
   stargazers_count: number
@@ -128,20 +129,42 @@ async function fetchReadme(fullName: string): Promise<string> {
       headers: { 'User-Agent': 'ClientPilot' },
       signal: AbortSignal.timeout(README_TIMEOUT_MS)
     })
-    return res.ok ? (await res.text()).slice(0, MAX_README_CHARS) : ''
+    return res.ok && res.body ? await readCapped(res.body, MAX_README_BYTES) : ''
   } catch {
     return ''
   }
+}
+
+/** Reads at most `maxBytes` of a body and drops the rest, so a huge README can't fill the memory. */
+async function readCapped(body: ReadableStream<Uint8Array>, maxBytes: number): Promise<string> {
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for await (const chunk of body) { // leaving the loop cancels the download
+    chunks.push(chunk)
+    total += chunk.length
+    if (total >= maxBytes) break
+  }
+  return Buffer.concat(chunks).subarray(0, maxBytes).toString('utf8')
+}
+
+/**
+ * The repo, only when it is public. GITHUB_TOKEN may see its owner's private repos, and a
+ * user who guesses such a name must not get their contents: nothing of a repo may be used
+ * unless this says it's public.
+ */
+async function fetchPublicRepo(owner: string, repo: string): Promise<GithubRepo | null> {
+  const info = (await githubApi(`/repos/${owner}/${repo}`)).json as GithubRepo | null
+  return info?.private === false ? info : null
 }
 
 const isRateLimited = (status: number) => status === 403 || status === 429
 
 /** Account + repos + READMEs of the best repos. At most ~4.2 seconds (two rounds, each with a timeout). */
 export async function fetchGithubData(ref: GithubRef): Promise<GithubResult> {
-  const [accountRes, reposRes, repoRes] = await Promise.all([
+  const [accountRes, reposRes, askedRepo] = await Promise.all([
     githubApi(`/users/${ref.owner}`),
     githubApi(`/users/${ref.owner}/repos?sort=pushed&per_page=100`),
-    ref.repo ? githubApi(`/repos/${ref.owner}/${ref.repo}`) : null
+    ref.repo ? fetchPublicRepo(ref.owner, ref.repo) : null
   ])
 
   if (accountRes.status === 404) return { ok: false, reason: 'not_found' }
@@ -150,8 +173,7 @@ export async function fetchGithubData(ref: GithubRef): Promise<GithubResult> {
 
   const account = accountRes.json as GithubAccount
   const allRepos = Array.isArray(reposRes.json) ? (reposRes.json as GithubRepo[]) : []
-  const ownRepos = allRepos.filter((r) => !r.fork)
-  const askedRepo = (repoRes?.json as GithubRepo | null | undefined) ?? undefined
+  const ownRepos = allRepos.filter((r) => !r.fork && r.private === false)
 
   // A company's other repos say nothing about this freelancer: then only the repo they pasted
   const isOrganization = account.type === 'Organization'
@@ -182,7 +204,7 @@ function repoScore(repo: GithubRepo, now: number): number {
 }
 
 /** The repo the user pasted (if any) first, then their best others. */
-export function pickTopRepos(repos: GithubRepo[], login: string, asked?: GithubRepo, now = Date.now()): GithubRepo[] {
+export function pickTopRepos(repos: GithubRepo[], login: string, asked: GithubRepo | null = null, now = Date.now()): GithubRepo[] {
   const others = repos
     .filter((r) => r.full_name !== asked?.full_name)
     .filter((r) => r.name.toLowerCase() !== login.toLowerCase() && !TRIVIAL_REPO.test(r.name))
@@ -388,12 +410,18 @@ export async function fetchShippedFacts(url: string): Promise<string | null> {
   const repo = repoName.replace(/\.git$/i, '')
   if (!OWNER_PATTERN.test(owner) || !isSafeRepoName(repo)) return null
   const base = `/repos/${owner}/${repo}`
+  const readable = !kind || kind === 'releases' ||
+    (kind === 'commit' && FULL_SHA.test(rest[0] ?? '')) || (kind === 'pull' && /^\d{1,9}$/.test(rest[0] ?? ''))
+  if (!readable) return null
 
-  if (kind === 'commit' && FULL_SHA.test(rest[0] ?? '')) {
+  // Same time as the visibility check; the answer is only used when the repo is public
+  const publicRepo = fetchPublicRepo(owner, repo)
+
+  if (kind === 'commit') {
     const c = (await githubApi(`${base}/commits/${rest[0]}`)).json as {
       commit?: { message?: string; author?: { date?: string } }; files?: Array<{ filename: string }>
     } | null
-    if (!c?.commit) return null
+    if (!c?.commit || !(await publicRepo)) return null
     return [
       `Commit in ${repo}, ${c.commit.author?.date?.slice(0, 10) ?? ''}`,
       `Message: ${firstLines(c.commit.message, 2000)}`,
@@ -401,11 +429,11 @@ export async function fetchShippedFacts(url: string): Promise<string | null> {
     ].join('\n')
   }
 
-  if (kind === 'pull' && /^\d{1,9}$/.test(rest[0] ?? '')) {
+  if (kind === 'pull') {
     const p = (await githubApi(`${base}/pulls/${rest[0]}`)).json as {
       title?: string; body?: string | null; state?: string; merged_at?: string | null
     } | null
-    if (!p?.title) return null
+    if (!p?.title || !(await publicRepo)) return null
     return [
       `Pull request in ${repo}: ${firstLines(p.title, 300)}`,
       `Status: ${p.merged_at ? `merged ${p.merged_at.slice(0, 10)}` : `${p.state ?? 'open'}, not merged`}`,
@@ -419,7 +447,7 @@ export async function fetchShippedFacts(url: string): Promise<string | null> {
     const r = (await githubApi(`${base}${path}`)).json as {
       name?: string | null; tag_name?: string; body?: string | null; published_at?: string | null
     } | null
-    if (!r?.tag_name) return null
+    if (!r?.tag_name || !(await publicRepo)) return null
     return [
       `Release of ${repo}: ${firstLines(r.name, 200) || r.tag_name} (${r.tag_name}), ${r.published_at?.slice(0, 10) ?? ''}`,
       `Release notes: ${firstLines(r.body, 4000)}`
@@ -427,8 +455,7 @@ export async function fetchShippedFacts(url: string): Promise<string | null> {
   }
 
   if (!kind) {
-    const [info, commits] = await Promise.all([githubApi(base), githubApi(`${base}/commits?per_page=10`)])
-    const r = info.json as GithubRepo | null
+    const [r, commits] = await Promise.all([publicRepo, githubApi(`${base}/commits?per_page=10`)])
     if (!r) return null
     const messages = Array.isArray(commits.json)
       ? (commits.json as Array<{ commit?: { message?: string } }>).map((c) => `- ${firstLines(c.commit?.message?.split('\n')[0], 200)}`)

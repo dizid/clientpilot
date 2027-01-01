@@ -286,7 +286,7 @@ function chipClass(selected: boolean): string {
   <div v-else-if="stage === 'loading'" class="bg-surface border border-border rounded-2xl p-10 text-center" aria-live="polite">
     <i class="fa-solid fa-spinner fa-spin text-3xl text-brand-light mb-4"></i>
     <p class="font-semibold">{{ LOADING_MESSAGES[loadingIndex] }}</p>
-    <p class="text-xs text-text-3 mt-2">GitHub takes a few seconds, a website 5–15</p>
+    <p class="text-xs text-text-3 mt-2">GitHub takes a few seconds, a website 5–15 seconds</p>
   </div>
 
   <!-- ──────────────────────────────────────────────────────────

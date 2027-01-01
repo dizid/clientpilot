@@ -94,9 +94,9 @@ watch(() => content.activeTab, (tab) => {
         <!-- Stats bar -->
         <StatsBar class="mb-6" />
 
-        <!-- Upgrade banner for free users -->
+        <!-- Upgrade banner for free users (the Ship-to-Post tab has its own) -->
         <div
-          v-if="!auth.isPro"
+          v-if="!auth.isPro && content.activeTab !== 'ship_post'"
           class="bg-brand/5 border border-brand/20 rounded-xl p-4 mb-6 flex items-center justify-between gap-4"
         >
           <div class="min-w-0">
@@ -147,7 +147,7 @@ watch(() => content.activeTab, (tab) => {
           v-else-if="content.activeTab === 'ship_post' && content.piecesByType.length === 0"
           class="text-center text-sm text-text-3 py-8"
         >
-          Your updates are saved here.
+          {{ auth.isPro ? 'Your updates are saved here.' : '' }}
         </p>
 
         <!-- Empty state -->

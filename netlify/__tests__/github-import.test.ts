@@ -22,7 +22,7 @@ const { parseGithubInput, parseGithubUrl, readmeSummary, pickTopRepos, fetchShip
 
 const repo = (name: string, extra: Record<string, unknown> = {}) => ({
   name, full_name: `janedev/${name}`, description: null, language: 'TypeScript', homepage: null,
-  html_url: `https://github.com/janedev/${name}`, fork: false, archived: false, stargazers_count: 0,
+  html_url: `https://github.com/janedev/${name}`, private: false, fork: false, archived: false, stargazers_count: 0,
   pushed_at: '2026-12-01T00:00:00Z', topics: [], ...extra,
 })
 
@@ -168,7 +168,39 @@ describe('helpers', () => {
   })
 })
 
+describe('private repos a configured token could see', () => {
+  const secret = repo('secret', { private: true, description: 'Hidden client work' })
+
+  it('are never used in a profile', async () => {
+    routes['/repos/janedev/secret'] = [200, secret]
+    routes['/users/janedev/repos?sort=pushed&per_page=100'] = [200, [...repos, secret]]
+    const { data } = await run({ url: 'github.com/janedev/secret' })
+    expect(JSON.stringify(data.profile)).not.toMatch(/secret|Hidden/)
+    expect(data.warnings[0]).toContain('private')
+  })
+
+  it.each([
+    ['pull/1', 'pulls/1', { title: 'Hidden' }],
+    ['commit/abcdef1', 'commits/abcdef1', { commit: { message: 'Hidden' } }],
+    ['releases/tag/v1', 'releases/tags/v1', { tag_name: 'v1' }],
+    ['', 'commits?per_page=10', [{ commit: { message: 'Hidden' } }]],
+  ])('are never read by a shipped link: %s', async (page, api, body) => {
+    routes['/repos/janedev/secret'] = [200, secret]
+    routes[`/repos/janedev/secret/${api}`] = [200, body]
+    expect(await fetchShippedFacts(`https://github.com/janedev/secret/${page}`)).toBeNull()
+  })
+})
+
+it('reads only the start of a huge README', async () => {
+  const prose = 'A tool that keeps two order systems in step for small shops.'
+  routes['https://raw.githubusercontent.com/janedev/sync-api/HEAD/README.md'] = [200, `# x\n\n${prose}\n\n${'z'.repeat(5_000_000)}`]
+  const { data } = await run({ url: 'janedev' })
+  expect(data.profile.projects[2].description).toBe(prose)
+})
+
 describe('shipped links', () => {
+  beforeEach(() => { routes['/repos/janedev/booking'] = [200, repos[2]] })
+
   it('reads a pull request and says when it is not merged', async () => {
     routes['/repos/janedev/booking/pulls/7'] = [200, { title: 'Invoice export', body: 'CSV per month', state: 'open', merged_at: null }]
     const facts = await fetchShippedFacts('https://github.com/janedev/booking/pull/7/files')

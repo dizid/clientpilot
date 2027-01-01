@@ -82,7 +82,7 @@ async function write() {
             <i :class="writing ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-bolt'" class="mr-2"></i>{{ writing ? 'Writing…' : 'Write my update' }}
           </button>
           <p class="text-xs text-text-3 flex-1 min-w-[12rem]">
-            Mark an update as Posted and the next one copies its tone.
+            Check the facts before you post. The next update copies the tone of the ones you mark as Posted.
           </p>
         </div>
       </form>
@@ -91,7 +91,7 @@ async function write() {
     <template v-else>
       <h2 class="text-sm font-medium">Turn what you shipped into a post</h2>
       <p class="text-xs text-text-3 mt-1 mb-4">
-        Paste a commit, pull request or release link and get a LinkedIn update and a progress note for your client. Part of Pro and Lifetime.
+        Paste a commit, pull request or release link and get a LinkedIn update and a progress note for your client. Included in Pro and Lifetime.
       </p>
       <router-link
         to="/upgrade/pro"
