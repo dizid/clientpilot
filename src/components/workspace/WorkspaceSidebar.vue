@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { onMounted, ref, watch, nextTick } from 'vue'
 import { useContentStore } from '@/stores/content'
+import { WRITERS } from '@/lib/writers'
 
 const content = useContentStore()
 
@@ -10,7 +12,20 @@ const tabs = [
   { type: 'platform_profile', icon: 'fa-solid fa-id-card', label: 'Profiles', shortLabel: 'Profiles' },
   { type: 'portfolio_page', icon: 'fa-solid fa-file-code', label: 'Portfolio', shortLabel: 'Portfolio' },
   { type: 'elevator_pitch', icon: 'fa-solid fa-bullhorn', label: 'Pitch & Bios', shortLabel: 'Pitch' },
+  ...WRITERS,
 ]
+
+// Phone: the writer tabs sit at the end of the strip, so bring the open tab into view
+const strip = ref<HTMLElement | null>(null)
+async function showActiveTab() {
+  await nextTick()
+  const box = strip.value
+  const active = box?.querySelector<HTMLElement>('[aria-current="true"]')
+  if (!box || !active) return
+  box.scrollLeft += active.getBoundingClientRect().left - box.getBoundingClientRect().left - 16
+}
+onMounted(showActiveTab)
+watch(() => content.activeTab, showActiveTab)
 </script>
 
 <template>
@@ -41,11 +56,12 @@ const tabs = [
   </aside>
 
   <!-- Mobile: horizontal pill tabs -->
-  <div class="flex md:hidden overflow-x-auto gap-2 px-4 py-3 border-b border-border bg-surface scrollbar-none">
+  <div ref="strip" class="flex md:hidden overflow-x-auto gap-2 px-4 py-3 border-b border-border bg-surface scrollbar-none">
     <button
       v-for="tab in tabs"
       :key="tab.type"
       @click="content.activeTab = tab.type"
+      :aria-current="content.activeTab === tab.type"
       class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm whitespace-nowrap shrink-0 border transition-colors cursor-pointer bg-transparent"
       :class="content.activeTab === tab.type
         ? 'bg-brand/20 text-brand-light border-brand/40'

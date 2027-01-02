@@ -1,6 +1,7 @@
 import { query } from './lib/db.mjs'
 import { buildProfileContext } from './lib/prompts.mjs'
 import { fixDevtoTags } from './lib/parse-pieces.mjs'
+import { getWriter } from './lib/writers.mjs'
 
 /**
  * Background worker for single-piece regeneration.
@@ -108,13 +109,16 @@ export default async (req: Request) => {
       : ''
     const feedbackSection = feedback ? `User feedback: ${feedback}\n` : ''
 
+    const writer = getWriter(piece.type)
+    const rules = writer ? `Rules: ${writer.rewriteRules}\n` : ''
+
     const prompt = `You are rewriting a single piece of freelance marketing content.
 
 Profile: ${profileContext}
 ${targetSection}
 Content type: ${piece.type}
 Original piece (label: "${piece.label}"): ${piece.content}
-${feedbackSection}
+${feedbackSection}${rules}
 Rewrite this single piece. Keep the same format and approximate length. Return ONLY the rewritten text, no JSON wrapper.`
 
     const controller = new AbortController()
@@ -150,7 +154,9 @@ Rewrite this single piece. Keep the same format and approximate length. Return O
     const rawContent = data.content[0].text.trim()
     // Same clean-up as a first generation (parse-pieces): Dev.to only saves max 4 tags of
     // letters/numbers, so a regenerated article could otherwise be refused again (T-0444)
-    const newContent = piece.type === 'devto_article' ? fixDevtoTags(rawContent) : rawContent
+    const newContent = piece.type === 'devto_article'
+      ? fixDevtoTags(rawContent)
+      : writer?.guard?.(rawContent, `${piece.content}\n${feedback ?? ''}`) ?? rawContent
 
     // Persist updated content and clear regen_status
     await query(

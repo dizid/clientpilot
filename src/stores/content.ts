@@ -1,10 +1,13 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { useAuthStore } from '@/stores/auth'
 import {
   getPieces,
   updatePiece as apiUpdatePiece,
   deletePiece as apiDeletePiece,
   regeneratePiece as apiRegeneratePiece,
+  generateContent,
+  apiErrorMessage,
   getStats as apiGetStats
 } from '@/lib/api'
 import type { ContentPiece, WorkspaceStats } from '@/lib/api'
@@ -25,6 +28,21 @@ export const useContentStore = defineStore('content', () => {
   const saving = computed(() => ({
     has: (id: string) => !!savingIds.value[id]
   }))
+
+  // Writers: kept here so typed text and a running job survive switching tabs
+  const writerDrafts = ref<Record<string, Record<string, string>>>({})
+  const writing = ref<Record<string, boolean>>({})
+  const writerErrors = ref<Record<string, string>>({})
+
+  // Typed details (a job post, an invoice) must not carry over to another account
+  const auth = useAuthStore()
+  watch(() => auth.user?.uid, (uid, previousUid) => {
+    if (!previousUid || uid === previousUid) return
+    pieces.value = []
+    writing.value = {}
+    writerDrafts.value = {}
+    writerErrors.value = {}
+  })
 
   const piecesByType = computed(() => {
     return pieces.value.filter(p => p.type === activeTab.value)
@@ -103,7 +121,31 @@ export const useContentStore = defineStore('content', () => {
     }
   }
 
+  /** Runs a writer and puts its new pieces on top. Resolves true when they were saved. */
+  async function write(type: string, input: Record<string, string>): Promise<boolean> {
+    writing.value[type] = true
+    delete writerErrors.value[type]
+    const uid = auth.user?.uid
+    try {
+      const { data } = await generateContent(type, undefined, input)
+      if (auth.user?.uid !== uid) return false // signed out or switched while writing
+      const newestFirst = [...data.pieces].sort((a, b) => b.created_at.localeCompare(a.created_at))
+      pieces.value = [...newestFirst, ...pieces.value.filter(p => !newestFirst.some(n => n.id === p.id))]
+      loadStats()
+      return true
+    } catch (e) {
+      if (auth.user?.uid === uid) writerErrors.value[type] = apiErrorMessage(e, 'Writing failed. Please try again.')
+      return false
+    } finally {
+      delete writing.value[type]
+    }
+  }
+
   return {
+    writerDrafts,
+    writing,
+    writerErrors,
+    write,
     pieces,
     stats,
     activeTab,
