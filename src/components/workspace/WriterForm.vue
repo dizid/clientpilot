@@ -13,9 +13,11 @@ const auth = useAuthStore()
 const toast = useToastStore()
 
 // The typed text lives in the store, so it is still there after switching tabs
-const draft = (content.writerDrafts[props.writer.type] ??= Object.fromEntries(
+content.writerDrafts[props.writer.type] ??= Object.fromEntries(
   props.writer.fields.map((f) => [f.key, f.options?.[0]?.value ?? ''])
-))
+)
+// Read back from the store: the value returned by ??= is the plain object, which Vue can't track
+const draft = content.writerDrafts[props.writer.type]!
 
 const busy = computed(() => !!content.writing[props.writer.type])
 const allowed = computed(() => auth.isPro || auth.canGenerate)
