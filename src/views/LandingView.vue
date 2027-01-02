@@ -614,6 +614,7 @@ function toggleFaq(index: number) {
             <a href="#features" class="hover:text-text no-underline transition py-1 -my-1">Features</a>
             <a href="#pricing" class="hover:text-text no-underline transition py-1 -my-1">Pricing</a>
             <a href="/blog" class="hover:text-text no-underline transition py-1 -my-1">Blog</a>
+            <a href="/free-headline-generator" class="hover:text-text no-underline transition py-1 -my-1">Free headline generator</a>
             <a href="/privacy" class="hover:text-text no-underline transition py-1 -my-1">Privacy</a>
             <a href="/terms" class="hover:text-text no-underline transition py-1 -my-1">Terms</a>
             <a href="https://github.com/dizid/clientpilot" target="_blank" rel="noopener noreferrer" class="hover:text-text no-underline transition py-1 -my-1">

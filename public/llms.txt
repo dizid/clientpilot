@@ -33,6 +33,9 @@
 - [How Toptal, Arc.dev and Lemon.io screen freelance developers](https://clientpilot.dev/blog/freelance-developer-vetting-toptal-arc-lemon): Each screening step as the platforms describe it (Toptal's five steps and pass rates, Arc's communication test and domain interview, Lemon.io's AI or human call, quiz, recruiter call and live technical interview), how to prepare for each, a side-by-side table and a what-to-have-ready checklist
 - [Freelance testimonials and referrals: how to ask, and the rules](https://clientpilot.dev/blog/freelance-developer-testimonials-referrals): When to ask, three prompts that get a specific testimonial, request templates for a testimonial, a LinkedIn recommendation and a referral, using testimonials honestly, referral fees and disclosure, and the rules (FTC reviews and testimonials rule, FTC Endorsement Guides, UK DMCC Act 2024, EU Omnibus Directive, GDPR consent)
 
+## Free tool
+- [Free headline and bio generator](https://clientpilot.dev/free-headline-generator): headline ideas and three bios from a few words; no account, writing templates (not AI), runs in the browser
+
 ## Links
 - [Home, plans and sign-up](https://clientpilot.dev/): what ClientPilot makes, the Free, Pro and Lifetime plans, and Google sign-in
 - [Privacy policy](https://clientpilot.dev/privacy): what ClientPilot collects, who it is shared with, how long it is kept, your rights

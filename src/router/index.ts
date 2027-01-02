@@ -16,6 +16,8 @@ const router = createRouter({
     // Public blog (posts live in src/content/posts; prerendered)
     { path: '/blog', name: 'blog', component: () => import('@/views/BlogIndexView.vue') },
     { path: '/blog/:slug', name: 'blog-post', component: () => import('@/views/BlogPostView.vue') },
+    // Public free tool, no login (T-1280; prerendered)
+    { path: '/free-headline-generator', name: 'headline-generator', component: () => import('@/views/HeadlineGeneratorView.vue') },
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
     {
       path: '/onboarding',
