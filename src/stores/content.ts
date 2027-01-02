@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { useAuthStore } from '@/stores/auth'
 import {
   getPieces,
   updatePiece as apiUpdatePiece,
@@ -32,6 +33,14 @@ export const useContentStore = defineStore('content', () => {
   const writerDrafts = ref<Record<string, Record<string, string>>>({})
   const writing = ref<Record<string, boolean>>({})
   const writerErrors = ref<Record<string, string>>({})
+
+  // Typed details (a job post, an invoice) must not carry over to another account
+  const auth = useAuthStore()
+  watch(() => auth.user?.uid, (uid, previousUid) => {
+    if (!previousUid || uid === previousUid) return
+    writerDrafts.value = {}
+    writerErrors.value = {}
+  })
 
   const piecesByType = computed(() => {
     return pieces.value.filter(p => p.type === activeTab.value)
