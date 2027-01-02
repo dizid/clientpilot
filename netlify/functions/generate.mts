@@ -1,6 +1,7 @@
 import { authenticateRequest } from './lib/auth.mjs'
 import { query } from './lib/db.mjs'
 import { PROMPTS } from './lib/prompts.mjs'
+import { getWriter, WRITERS, WRITER_STORAGE_TYPE, type WriterInput } from './lib/writers.mjs'
 import { validate, requireOneOf, requireUUID } from './lib/validate.mjs'
 import { safeError, errorStatus } from './lib/errors.mjs'
 import { checkRateLimit, RATE_LIMIT_MESSAGE } from './lib/rate-limit.mjs'
@@ -28,17 +29,28 @@ export default async (req: Request) => {
 
   try {
     const user = await authenticateRequest(req)
-    const { type, target_id } = await req.json()
+    const { type, target_id, input: rawInput } = await req.json()
+    const writer = getWriter(type)
 
     // Validate inputs before any DB writes
     const validationError = validate(
-      requireOneOf(type, 'type', Object.keys(PROMPTS)),
+      requireOneOf(type, 'type', [...Object.keys(PROMPTS), ...Object.keys(WRITERS)]),
       (target_id !== undefined && target_id !== null)
         ? requireUUID(target_id, 'target_id')
         : null
     )
     if (validationError) {
       return Response.json({ error: validationError }, { status: 400 })
+    }
+
+    // Writers work from typed-in details: check them before any credit is used
+    let writerInput: WriterInput | undefined
+    if (writer) {
+      const read = writer.readInput(rawInput && typeof rawInput === 'object' ? rawInput : {})
+      if ('error' in read) {
+        return Response.json({ error: read.error }, { status: 400 })
+      }
+      writerInput = read.input
     }
 
     // Verify profile exists before we queue anything — cheap early-fail
@@ -72,13 +84,21 @@ export default async (req: Request) => {
       }
     }
 
-    // Insert the queued row
-    const insertResult = await query(
-      `INSERT INTO generations (user_id, type, target_id, status)
-       VALUES ($1, $2, $3, 'queued')
-       RETURNING id`,
-      [user.id, type, target_id ?? null]
-    )
+    // Insert the queued row. Writers are saved under an allowed type with content.kind;
+    // what the user typed is not stored here.
+    const insertResult = writer
+      ? await query(
+        `INSERT INTO generations (user_id, type, content, status)
+         VALUES ($1, $2, $3, 'queued')
+         RETURNING id`,
+        [user.id, WRITER_STORAGE_TYPE, JSON.stringify({ kind: type })]
+      )
+      : await query(
+        `INSERT INTO generations (user_id, type, target_id, status)
+         VALUES ($1, $2, $3, 'queued')
+         RETURNING id`,
+        [user.id, type, target_id ?? null]
+      )
     const generationId = insertResult.rows[0].id as string
 
     // Fire background worker — we await the invocation (not the work) so that
@@ -104,7 +124,8 @@ export default async (req: Request) => {
           user_id: user.id,
           user_name: user.name,
           type,
-          target_id: target_id ?? null,
+          target_id: writer ? null : target_id ?? null,
+          input: writerInput,
         }),
       })
 

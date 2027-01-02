@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useContentStore } from '@/stores/content'
 import { useProfileStore } from '@/stores/profile'
@@ -7,6 +7,8 @@ import { useAuthStore } from '@/stores/auth'
 import AppNav from '@/components/AppNav.vue'
 import StatsBar from '@/components/workspace/StatsBar.vue'
 import WorkspaceSidebar from '@/components/workspace/WorkspaceSidebar.vue'
+import WriterForm from '@/components/workspace/WriterForm.vue'
+import { WRITERS, getWriter } from '@/lib/writers'
 import ContentCard from '@/components/workspace/ContentCard.vue'
 import DistributionGuide from '@/components/workspace/DistributionGuide.vue'
 import { trackCheckoutSuccess } from '@/lib/checkout-tracking'
@@ -24,7 +26,10 @@ const tabLabels: Record<string, string> = {
   platform_profile: 'Platform Profiles',
   portfolio_page: 'Portfolio Page',
   elevator_pitch: 'Elevator Pitch & Bios',
+  ...Object.fromEntries(WRITERS.map(w => [w.type, w.title])),
 }
+
+const writer = computed(() => getWriter(content.activeTab))
 
 // Back from Stripe: the webhook that switches the plan can land a few seconds after the
 // redirect. Re-check every 2 s (max 20 s) so the Pro badge shows and the upgrade box goes away.
@@ -124,6 +129,8 @@ watch(() => content.activeTab, (tab) => {
           </span>
         </div>
 
+        <WriterForm v-if="writer" :key="writer.type" :writer="writer" />
+
         <!-- Skeleton loading cards -->
         <div v-if="content.loading" class="space-y-4">
           <div
@@ -137,6 +144,14 @@ watch(() => content.activeTab, (tab) => {
             <div class="h-4 w-1/2 bg-surface-2 rounded"></div>
           </div>
         </div>
+
+        <!-- Writers have their own form above instead of the Generate page -->
+        <p
+          v-else-if="writer && content.piecesByType.length === 0"
+          class="text-center text-sm text-text-3 py-8"
+        >
+          Your texts are saved here.
+        </p>
 
         <!-- Empty state -->
         <div

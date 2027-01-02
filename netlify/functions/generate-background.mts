@@ -1,6 +1,7 @@
 import { query, withTransaction } from './lib/db.mjs'
 import { buildProfileContext, PROMPTS, Profile, MAX_TOKENS_BY_TYPE, outreachForCompanyPrompt } from './lib/prompts.mjs'
 import { parsePieces } from './lib/parse-pieces.mjs'
+import { getWriter, type WriterInput } from './lib/writers.mjs'
 
 /**
  * Background worker for content generation.
@@ -30,6 +31,7 @@ interface WorkerBody {
   user_name: string
   type: string
   target_id: string | null
+  input?: WriterInput // writers only
 }
 
 export default async (req: Request) => {
@@ -46,7 +48,7 @@ export default async (req: Request) => {
     return Response.json({ error: 'Invalid body' }, { status: 400 })
   }
 
-  const { generation_id, user_id, user_name, type, target_id } = body
+  const { generation_id, user_id, user_name, type, target_id, input } = body
 
   try {
     // Mark as running (from queued)
@@ -83,10 +85,13 @@ export default async (req: Request) => {
       }
     }
 
-    const prompt = type === 'outreach_templates' && companyName
-      ? outreachForCompanyPrompt(profileContext, companyName)
-      : PROMPTS[type](profileContext)
-    const maxTokens = MAX_TOKENS_BY_TYPE[type] ?? 4096
+    const writer = getWriter(type)
+    const prompt = writer
+      ? writer.prompt(profileContext, input ?? {})
+      : type === 'outreach_templates' && companyName
+        ? outreachForCompanyPrompt(profileContext, companyName)
+        : PROMPTS[type](profileContext)
+    const maxTokens = writer?.maxTokens ?? MAX_TOKENS_BY_TYPE[type] ?? 4096
 
     // Call Claude with long timeout
     const controller = new AbortController()
@@ -130,23 +135,25 @@ export default async (req: Request) => {
       content = { text: rawText }
     }
 
-    // Parse into individual pieces
-    const parsedPieces = parsePieces(type, content)
+    // Parse into individual pieces. A writer throws on an incomplete answer (credit goes back).
+    const parsedPieces = writer ? writer.read(content, input ?? {}) : parsePieces(type, content)
+    if (writer) content = { kind: type, ...content }
 
     // All writes in a single transaction — partial failure rolls back cleanly.
     // Counter was already incremented at enqueue time (generate.mts), so we
     // only need to insert pieces + mark the generation complete here.
     await withTransaction(async (client) => {
       if (parsedPieces.length > 0) {
+        // 1 ms apart: the workspace sorts newest first, so the first piece goes on top
         const values = parsedPieces.map((_, i) =>
-          `($1, $2, $3, $${4 + i * 2}, $${5 + i * 2})`
+          `($1, $2, $3, $${4 + i * 2}, $${5 + i * 2}, NOW() - INTERVAL '${i} milliseconds')`
         ).join(', ')
         const params = [
           user_id, generation_id, type,
           ...parsedPieces.flatMap(p => [p.label, p.content])
         ]
         await client.query(
-          `INSERT INTO pieces (user_id, generation_id, type, label, content) VALUES ${values}`,
+          `INSERT INTO pieces (user_id, generation_id, type, label, content, created_at) VALUES ${values}`,
           params
         )
       }

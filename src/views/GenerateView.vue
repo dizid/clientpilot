@@ -7,6 +7,7 @@ import { generateContent, createCheckout, saveTarget, importTarget, apiErrorMess
 import { track } from '@/lib/analytics'
 import { trackBeginCheckout } from '@/lib/checkout-tracking'
 import AppNav from '@/components/AppNav.vue'
+import { WRITERS } from '@/lib/writers'
 
 const auth = useAuthStore()
 const toast = useToastStore()
@@ -382,6 +383,24 @@ onUnmounted(() => {
           </button>
         </div>
       </div>
+    </div>
+
+    <!-- Writers need your own details first, so they open their form in the workspace -->
+    <h2 class="text-lg font-bold mt-10 mb-3">Write from your own details</h2>
+    <div class="space-y-3">
+      <router-link
+        v-for="w in WRITERS"
+        :key="w.type"
+        :to="{ path: '/workspace', query: { tab: w.type } }"
+        class="bg-surface border border-border hover:border-brand/40 rounded-xl p-5 flex items-center gap-4 no-underline text-text transition"
+      >
+        <span class="text-xl text-brand-light w-8 text-center shrink-0"><i :class="w.icon"></i></span>
+        <span class="min-w-0 flex-1">
+          <span class="block font-medium text-sm">{{ w.title }}</span>
+          <span class="block text-xs text-text-3">{{ w.blurb }}</span>
+        </span>
+        <i class="fa-solid fa-chevron-right text-text-3 shrink-0"></i>
+      </router-link>
     </div>
 
     <!-- View workspace button -->
