@@ -140,12 +140,13 @@ interface GenerationStatusResponse {
 
 export async function generateContent(
   type: string,
-  targetId?: string
+  targetId?: string,
+  input?: Record<string, string> // writers only: what the user typed
 ): Promise<{ data: { generation: Generation; pieces: ContentPiece[] } }> {
   // Step 1: enqueue
   const enqueueRes = await api.post<{ generation_id: string; status: string }>(
     '/generate',
-    { type, target_id: targetId }
+    { type, target_id: targetId, input }
   )
   const generationId = enqueueRes.data.generation_id
 

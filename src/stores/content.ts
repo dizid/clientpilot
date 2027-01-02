@@ -5,6 +5,8 @@ import {
   updatePiece as apiUpdatePiece,
   deletePiece as apiDeletePiece,
   regeneratePiece as apiRegeneratePiece,
+  generateContent,
+  apiErrorMessage,
   getStats as apiGetStats
 } from '@/lib/api'
 import type { ContentPiece, WorkspaceStats } from '@/lib/api'
@@ -25,6 +27,11 @@ export const useContentStore = defineStore('content', () => {
   const saving = computed(() => ({
     has: (id: string) => !!savingIds.value[id]
   }))
+
+  // Writers: kept here so typed text and a running job survive switching tabs
+  const writerDrafts = ref<Record<string, Record<string, string>>>({})
+  const writing = ref<Record<string, boolean>>({})
+  const writerErrors = ref<Record<string, string>>({})
 
   const piecesByType = computed(() => {
     return pieces.value.filter(p => p.type === activeTab.value)
@@ -103,7 +110,29 @@ export const useContentStore = defineStore('content', () => {
     }
   }
 
+  /** Runs a writer and puts its new pieces on top. Resolves true when they were saved. */
+  async function write(type: string, input: Record<string, string>): Promise<boolean> {
+    writing.value[type] = true
+    delete writerErrors.value[type]
+    try {
+      const { data } = await generateContent(type, undefined, input)
+      const newestFirst = [...data.pieces].sort((a, b) => b.created_at.localeCompare(a.created_at))
+      pieces.value = [...newestFirst, ...pieces.value.filter(p => !newestFirst.some(n => n.id === p.id))]
+      loadStats()
+      return true
+    } catch (e) {
+      writerErrors.value[type] = apiErrorMessage(e, 'Writing failed. Please try again.')
+      return false
+    } finally {
+      delete writing.value[type]
+    }
+  }
+
   return {
+    writerDrafts,
+    writing,
+    writerErrors,
+    write,
     pieces,
     stats,
     activeTab,
