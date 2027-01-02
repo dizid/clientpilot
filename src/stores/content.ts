@@ -38,6 +38,8 @@ export const useContentStore = defineStore('content', () => {
   const auth = useAuthStore()
   watch(() => auth.user?.uid, (uid, previousUid) => {
     if (!previousUid || uid === previousUid) return
+    pieces.value = []
+    writing.value = {}
     writerDrafts.value = {}
     writerErrors.value = {}
   })
@@ -123,14 +125,16 @@ export const useContentStore = defineStore('content', () => {
   async function write(type: string, input: Record<string, string>): Promise<boolean> {
     writing.value[type] = true
     delete writerErrors.value[type]
+    const uid = auth.user?.uid
     try {
       const { data } = await generateContent(type, undefined, input)
+      if (auth.user?.uid !== uid) return false // signed out or switched while writing
       const newestFirst = [...data.pieces].sort((a, b) => b.created_at.localeCompare(a.created_at))
       pieces.value = [...newestFirst, ...pieces.value.filter(p => !newestFirst.some(n => n.id === p.id))]
       loadStats()
       return true
     } catch (e) {
-      writerErrors.value[type] = apiErrorMessage(e, 'Writing failed. Please try again.')
+      if (auth.user?.uid === uid) writerErrors.value[type] = apiErrorMessage(e, 'Writing failed. Please try again.')
       return false
     } finally {
       delete writing.value[type]
