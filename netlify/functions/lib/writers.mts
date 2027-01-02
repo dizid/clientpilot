@@ -140,6 +140,7 @@ Write:
 
 Rules:
 - Never invent numbers, percentages, durations, prices, quotes, client names, tools or outcomes. The result is only what the user wrote.
+- Do not describe features, steps or qualities of the work that the user did not mention.
 - When something is missing, write it as a [bracket] for the user to fill in.
 - Write in the language the user typed in.
 
@@ -189,7 +190,8 @@ const paymentReminders: Writer = {
     return { input: { ...read.input, language } }
   },
 
-  // The invoice details are not sent to the model: it writes placeholders that are filled in here
+  // The first draft is written without the invoice details: the model writes placeholders that are
+  // filled in here. A rewrite the user asks for (Pro) sends that finished reminder to the model.
   prompt: (_profileContext, input) => `You are writing payment reminders from a freelancer to a client, in ${LANGUAGES[input.language!]!.name}.
 
 Write 3 short emails (50-100 words each, with a subject line) about one unpaid invoice:

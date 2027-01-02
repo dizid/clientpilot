@@ -69,7 +69,7 @@ export const WRITERS: WriterConfig[] = [
     title: 'Payment reminders',
     blurb: 'Get 3 polite reminders for an unpaid invoice: friendly, firm and last.',
     button: 'Write my reminders',
-    note: 'Nothing is sent for you. Check each one before you send it. This is not legal advice.',
+    note: 'Nothing is sent for you. Check each one before you send it. This is not legal advice. A rewrite sends that reminder to our AI.',
     fields: [
       { key: 'client_name', label: 'Client name', kind: 'text', max: 100 },
       { key: 'invoice_number', label: 'Invoice number', kind: 'text', max: 60 },
