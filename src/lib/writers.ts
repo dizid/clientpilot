@@ -46,6 +46,38 @@ export const WRITERS: WriterConfig[] = [
       },
     ],
   },
+  {
+    type: 'case_study',
+    icon: 'fa-solid fa-trophy',
+    label: 'Case study',
+    shortLabel: 'Case study',
+    title: 'Case study',
+    blurb: 'Turn a finished project into a one-page case study and a short LinkedIn version.',
+    button: 'Write my case study',
+    note: 'Only your own results are used. Ask your client before you name them.',
+    fields: [
+      { key: 'project', label: 'The project', kind: 'textarea', placeholder: 'What was it, and what did you do?', min: 10, max: 1000 },
+      { key: 'client_type', label: 'Type of client', kind: 'text', placeholder: 'e.g. a local bakery', min: 2, max: 100 },
+      { key: 'result', label: 'The result, in your own words', kind: 'textarea', placeholder: 'What got better for them?', min: 10, max: 1000, rows: 3 },
+    ],
+  },
+  {
+    type: 'payment_reminders',
+    icon: 'fa-solid fa-bell',
+    label: 'Payment reminders',
+    shortLabel: 'Reminders',
+    title: 'Payment reminders',
+    blurb: 'Get 3 polite reminders for an unpaid invoice: friendly, firm and last.',
+    button: 'Write my reminders',
+    note: 'Nothing is sent for you. Check each one before you send it. This is not legal advice.',
+    fields: [
+      { key: 'client_name', label: 'Client name', kind: 'text', max: 100 },
+      { key: 'invoice_number', label: 'Invoice number', kind: 'text', max: 60 },
+      { key: 'amount', label: 'Amount, with currency', kind: 'text', placeholder: 'e.g. € 1.250,00', max: 40 },
+      { key: 'due_date', label: 'Due date', kind: 'date' },
+      { key: 'language', label: 'Language', kind: 'select', options: [{ value: 'en', label: 'English' }, { value: 'nl', label: 'Nederlands' }] },
+    ],
+  },
 ]
 
 export const getWriter = (type: string) => WRITERS.find((w) => w.type === type)
