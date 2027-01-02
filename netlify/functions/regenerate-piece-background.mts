@@ -154,7 +154,9 @@ Rewrite this single piece. Keep the same format and approximate length. Return O
     const rawContent = data.content[0].text.trim()
     // Same clean-up as a first generation (parse-pieces): Dev.to only saves max 4 tags of
     // letters/numbers, so a regenerated article could otherwise be refused again (T-0444)
-    const newContent = piece.type === 'devto_article' ? fixDevtoTags(rawContent) : rawContent
+    const newContent = piece.type === 'devto_article'
+      ? fixDevtoTags(rawContent)
+      : writer?.guard?.(rawContent, `${piece.content}\n${feedback ?? ''}`) ?? rawContent
 
     // Persist updated content and clear regen_status
     await query(

@@ -136,7 +136,7 @@ export default async (req: Request) => {
     }
 
     // Parse into individual pieces. A writer throws on an incomplete answer (credit goes back).
-    const parsedPieces = writer ? writer.read(content, input ?? {}) : parsePieces(type, content)
+    const parsedPieces = writer ? writer.read(content, { ...input, sender: user_name ?? '' }) : parsePieces(type, content)
     if (writer) content = { kind: type, ...content }
 
     // All writes in a single transaction — partial failure rolls back cleanly.
