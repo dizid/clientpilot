@@ -49,6 +49,14 @@ describe('headline and bio templates', () => {
     expect(text).not.toMatch(/\d/)
   })
 
+  it('claims nothing the visitor did not type', () => {
+    for (const tone of ['friendly', 'direct', 'playful'] as const) {
+      const input = { ...empty, role: 'designer', tone }
+      const text = [...headlines(input), ...bios(input).map((b) => b.text)].join('\n')
+      expect(text).not.toMatch(/freelance|independent|available|open to|for hire|teams|shipped|results|updates|scope|how i work/i)
+    }
+  })
+
   it('picks a or an', () => {
     expect(article('Android developer')).toBe('an')
     expect(article('SEO consultant')).toBe('an')
